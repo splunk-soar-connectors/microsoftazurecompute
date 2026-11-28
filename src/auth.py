@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import secrets
+from hmac import compare_digest
 from urllib.parse import urlencode
 
 from soar_sdk.auth import AuthorizationCodeFlow, ClientCredentialsFlow
@@ -138,17 +139,26 @@ def is_client_credentials(asset) -> bool:
 
 def create_admin_consent_state(asset) -> str:
     state = secrets.token_urlsafe(32)
-    auth_state = dict(asset.auth_state.get_all())
+    auth_state = asset.auth_state.get_all(force_reload=True)
+    auth_state.pop("azure_admin_consent", None)
     auth_state["azure_admin_consent_state"] = state
     asset.auth_state.put_all(auth_state)
     return state
 
 
-def grant_admin_consent(asset) -> None:
-    auth_state = dict(asset.auth_state.get_all())
-    auth_state["azure_admin_consent"] = True
-    auth_state.pop("azure_admin_consent_state", None)
-    asset.auth_state.put_all(auth_state)
+def record_admin_consent(asset, state: str, *, granted: bool) -> bool:
+    """Validate the pending attempt and record its nonce only on approval."""
+    auth_state = asset.auth_state.get_all(force_reload=True)
+    expected_state = auth_state.get("azure_admin_consent_state")
+    if not isinstance(expected_state, str) or not expected_state:
+        return False
+    if not compare_digest(expected_state.encode(), state.encode()):
+        return False
+    if granted:
+        auth_state["azure_admin_consent"] = state
+        del auth_state["azure_admin_consent_state"]
+        asset.auth_state.put_all(auth_state)
+    return True
 
 
 def build_admin_consent_url(asset, redirect_uri: str, state: str) -> str:

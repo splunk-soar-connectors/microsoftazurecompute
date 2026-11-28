@@ -12,20 +12,24 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionOutput
+from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     failed_collection_result,
     make_azure_collection_request,
-    make_view_result,
     validate_arm_path_value,
 )
 from ..consts import VM_LIST_VMS_RESOURCE_GROUP_ENDPOINT
 from ..consts import VM_LIST_VMS_ALL_ENDPOINT
+from ..views import (
+    AppRuns,
+    SubscriptionSummary,
+    render_action_results,
+    with_view_subscription,
+)
 
 
 class ListVmsParams(Params):
@@ -178,14 +182,13 @@ class ListVmsOutput(PermissiveActionOutput):
     type: str = OutputField(example_values=["Microsoft.Compute/virtualMachines"])
 
 
-class ListVmsSummary(ActionOutput):
+class ListVmsSummary(SubscriptionSummary):
     num_vms: int
 
 
-@app.view_handler(template="microsoftazurecompute_list_vms.html")
-def display_list_vms(outputs: list[ListVmsOutput], params: list[ListVmsParams]) -> dict:
-    return make_view_result(
-        outputs, params, {"resource_group_name": "resource_group_name"}
+def display_list_vms(_action: str, all_app_runs: AppRuns, context: dict) -> str:
+    return render_action_results(
+        "microsoftazurecompute_list_vms.html", all_app_runs, context
     )
 
 
@@ -196,7 +199,7 @@ def display_list_vms(outputs: list[ListVmsOutput], params: list[ListVmsParams]) 
     summary_type=ListVmsSummary,
     view_handler=display_list_vms,
 )
-@preserve_failure_params
+@with_view_subscription
 def list_vms(
     params: ListVmsParams, soar: SOARClient, asset: Asset
 ) -> list[ListVmsOutput]:

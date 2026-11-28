@@ -13,10 +13,15 @@
 # limitations under the License.
 """Tests for OAuth callback state validation."""
 
+from importlib import import_module
 from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
 
 from soar_sdk.auth import AuthorizationCodeFlow, ClientCredentialsFlow
 from soar_sdk.auth.client import SOARAssetOAuthClient
+from soar_sdk.exceptions import ActionFailure
 from src.app import oauth_callback
 from src.auth import (
     get_authorization_flow,
@@ -67,7 +72,7 @@ def test_admin_consent_callback_records_consent_for_matching_state():
 
     state = asset.auth_state.get_all()
     assert response.status_code == 200
-    assert state["azure_admin_consent"] is True
+    assert state["azure_admin_consent"] == "expected-state"
     assert "azure_admin_consent_state" not in state
 
 
@@ -79,6 +84,56 @@ def make_asset():
         tenant_id="tenant-id",
         admin_consent=False,
     )
+
+
+@pytest.mark.parametrize("grant_current_attempt", [False, True])
+def test_connectivity_requires_consent_for_the_current_attempt(
+    monkeypatch, grant_current_attempt
+):
+    app_module = import_module("src.app")
+    asset = make_asset()
+    asset.admin_access = True
+    asset.auth_state.put_all(
+        {
+            "azure_admin_consent": True,
+            "azure_admin_consent_state": "previous-attempt",
+        }
+    )
+    soar = SimpleNamespace(get_asset_id=lambda: "asset-id")
+    flow = Mock()
+    flow.get_authorization_url.return_value = "https://login.example/authorize"
+    arm_request = Mock()
+    monkeypatch.setattr(
+        app_module.app,
+        "get_webhook_url",
+        lambda route: "https://soar.example/callback",
+    )
+    monkeypatch.setattr(app_module, "get_authorization_flow", lambda *args: flow)
+    monkeypatch.setattr(app_module, "get_access_token", Mock())
+    monkeypatch.setattr(app_module, "make_azure_request", arm_request)
+
+    def deliver_callback(_seconds):
+        request = SimpleNamespace(
+            asset=asset,
+            query={"admin_consent": ["true"], "state": ["previous-attempt"]},
+        )
+        assert oauth_callback(request).status_code == 400
+        if grant_current_attempt:
+            nonce = asset.auth_state.get_all()["azure_admin_consent_state"]
+            request.query["state"] = [nonce]
+            assert oauth_callback(request).status_code == 200
+
+    monkeypatch.setattr(app_module.time, "sleep", deliver_callback)
+
+    if grant_current_attempt:
+        app_module.test_connectivity.__wrapped__(soar, asset)
+        flow.wait_for_authorization.assert_called_once()
+        arm_request.assert_called_once()
+    else:
+        with pytest.raises(ActionFailure, match="consent was not received"):
+            app_module.test_connectivity.__wrapped__(soar, asset)
+        flow.get_authorization_url.assert_not_called()
+        arm_request.assert_not_called()
 
 
 def test_delegated_auth_uses_sdk_flow_and_legacy_scope():

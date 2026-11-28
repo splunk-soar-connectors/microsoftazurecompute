@@ -16,12 +16,12 @@ from urllib.parse import unquote, urlparse
 
 from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionOutput
+from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..command_output import CommandResponseOutput
-from soar_sdk.exceptions import ActionFailure
 from ..helper import (
     make_absolute_request,
     normalize_command_results,
@@ -48,11 +48,19 @@ class GetResultsOutput(PermissiveActionOutput):
             "https://management.azure.com/subscriptions/<subscription_id>/providers/Microsoft.Compute/locations/<location>/operations/<operation_id>monitor=true&api-version=2017-03-30"
         ],
     )
+    operation_status: str | None = OutputField(
+        column_name="Operation Status", example_values=["Pending"]
+    )
     results: CommandResponseOutput = OutputField()
 
 
 class GetResultsSummary(ActionOutput):
-    status: str = OutputField(example_values=["Successfully fetched result"])
+    status: str = OutputField(
+        example_values=[
+            "Successfully fetched result",
+            "Azure command results are pending",
+        ]
+    )
 
 
 @app.action(
@@ -85,9 +93,12 @@ def get_results(
     canonical_url = f"https://management.azure.com{normalized_path}"
     if parsed.query:
         canonical_url = f"{canonical_url}?{parsed.query}"
-    response = make_absolute_request(asset, canonical_url)
+    http_status, response = make_absolute_request(asset, canonical_url)
     data = normalize_command_results(response, params.results_url)
-    soar.set_summary(GetResultsSummary(status="Successfully fetched result"))
-    soar.set_message("Status: Successfully fetched result")
-    data.update(results_url=params.results_url)
+    status = "Successfully fetched result"
+    if http_status == 202:
+        data["operation_status"] = "Pending"
+        status = "Azure command results are pending"
+    soar.set_summary(GetResultsSummary(status=status))
+    soar.set_message(f"Status: {status}")
     return GetResultsOutput(**data)

@@ -18,14 +18,14 @@ from soar_sdk.action_results import (
     OutputField,
     PermissiveActionOutput,
 )
+from soar_sdk.auth.client import OAuthClientError
+from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
 from ..app import Asset, app
-from soar_sdk.exceptions import ActionFailure
+from ..consts import VM_CREATE_TAG_ENDPOINT, VM_CREATE_TAG_VALUE_PART
 from ..helper import make_azure_request, validate_arm_path_value
-from ..consts import VM_CREATE_TAG_ENDPOINT
-from ..consts import VM_CREATE_TAG_VALUE_PART
 
 
 class CreateTagParams(Params):
@@ -47,6 +47,12 @@ class CountOutput(PermissiveActionOutput):
     value: float = OutputField(example_values=[0])
 
 
+class CreatedTagNameOutput(PermissiveActionOutput):
+    id: str | None = None
+    tagName: str | None = None
+    count: CountOutput | None = None
+
+
 class CreateTagOutput(PermissiveActionOutput):
     tagName: str = OutputField(column_name="Tag Name", example_values=["QA1"])
     tagValue: str = OutputField(column_name="Tag Value", example_values=["QA"])
@@ -56,16 +62,7 @@ class CreateTagOutput(PermissiveActionOutput):
             "/subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/tagNames/QA1"
         ]
     )
-
-
-def await_request(endpoint, asset, subscription_id):
-    return make_azure_request(
-        asset, endpoint, subscription_id=subscription_id, method="PUT"
-    )
-
-
-def await_create_name(create_name):
-    return create_name()
+    created_tag_name: CreatedTagNameOutput | None = None
 
 
 class CreateTagSummary(ActionOutput):
@@ -89,31 +86,27 @@ def create_tag(
     if tag_value:
         tag_value = validate_arm_path_value(tag_value, "tag_value")
 
-    def create_name():
-        endpoint = VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue="")
-        return await_request(endpoint, asset, params.subscription_id)
+    def put_tag(endpoint):
+        return make_azure_request(
+            asset, endpoint, subscription_id=params.subscription_id, method="PUT"
+        )
 
+    name_endpoint = VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue="")
+    name_response = None
     if not tag_value:
-        response = await_create_name(create_name)
+        response = put_tag(name_endpoint)
     else:
         value_part = VM_CREATE_TAG_VALUE_PART.format(tagValue=tag_value)
         endpoint = VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue=value_part)
         try:
-            response = make_azure_request(
-                asset, endpoint, subscription_id=params.subscription_id, method="PUT"
-            )
+            response = put_tag(endpoint)
         except ActionFailure as exc:
             if "PredefinedTagNameNotFound" not in str(exc):
                 raise
-            name_response = await_create_name(create_name)
+            name_response = put_tag(name_endpoint)
             try:
-                response = make_azure_request(
-                    asset,
-                    endpoint,
-                    subscription_id=params.subscription_id,
-                    method="PUT",
-                )
-            except ActionFailure as retry_error:
+                response = put_tag(endpoint)
+            except (ActionFailure, OAuthClientError) as retry_error:
                 if isinstance(name_response, dict):
                     partial_data = dict(name_response)
                 elif name_response is not None:
@@ -136,4 +129,6 @@ def create_tag(
     soar.set_message("Status: Successfully created tag")
     output = dict(response)
     output.update(tagName=params.tag_name, tagValue=params.tag_value or "")
+    if isinstance(name_response, dict) and name_response:
+        output["created_tag_name"] = name_response
     return CreateTagOutput(**output)

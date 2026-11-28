@@ -24,10 +24,50 @@ from soar_sdk.exceptions import ActionFailure
 
 from src.action_errors import preserve_failure_params
 from src.app import app
+from src import helper
 from soar_sdk.params import Param, Params
 
 
 ACTIONS = [name for name in app.get_actions() if name != "test_connectivity"]
+
+
+def test_collection_retains_pages_when_oauth_fails_later(monkeypatch):
+    action = app.get_actions()["list_resource_groups"]
+    url = "https://management.azure.com/subscriptions/sub/resourcegroups?api-version=2018-05-01"
+    group = {"id": "/subscriptions/sub/resourceGroups/one", "name": "one"}
+    second_group = {"id": "/subscriptions/sub/resourceGroups/two", "name": "two"}
+    last_url = f"{url}&skipToken=more"
+    monkeypatch.setattr(
+        helper,
+        "make_azure_request",
+        Mock(return_value={"value": [group], "nextLink": url}),
+    )
+    next_page = Mock(
+        side_effect=[
+            (200, {"value": [second_group], "nextLink": last_url}),
+            AuthorizationRequiredError("Authorization is required"),
+        ]
+    )
+    monkeypatch.setattr(helper, "make_absolute_request", next_page)
+    results = []
+    monkeypatch.setattr(
+        app, "actions_manager", SimpleNamespace(add_result=results.append)
+    )
+    params = action.params_class(subscription_id="sub")
+    asset = SimpleNamespace(subscription_id="sub")
+    soar = SimpleNamespace(get_message=lambda: "", get_summary=lambda: None)
+
+    assert action(params, soar=soar, asset=asset) is False
+
+    assert [call.args for call in next_page.call_args_list] == [
+        (asset, url),
+        (asset, last_url),
+    ]
+    assert len(results) == 1
+    assert results[0].get_data() == [group, second_group]
+    assert results[0].get_summary() == {"num_resource_groups": 2}
+    assert results[0].get_param() == params.model_dump()
+    assert "Authorization is required" in results[0].get_message()
 
 
 @pytest.mark.parametrize("name", ACTIONS)

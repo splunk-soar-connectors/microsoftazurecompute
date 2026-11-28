@@ -12,10 +12,14 @@ value[]. Fixture messages are deliberately JSON text to ensure no type conversio
 from copy import deepcopy
 from importlib import import_module
 from types import SimpleNamespace
+from unittest.mock import Mock
 
+import httpx
 import pytest
 
+from src import helper
 from src.actions.list_virtual_networks import AddressspaceOutput
+from src.app import app
 from src.command_output import CommandResponseOutput
 
 ROW = {
@@ -47,7 +51,9 @@ def test_action_output_and_schema_match_vendor_response(monkeypatch, response, a
             resource_group_name="rg", vm_name="vm", command_id="cmd"
         )
     else:
-        monkeypatch.setattr(module, "make_absolute_request", lambda *a, **k: incoming)
+        monkeypatch.setattr(
+            module, "make_absolute_request", lambda *a, **k: (200, incoming)
+        )
         params = module.GetResultsParams(results_url=URL)
     soar = SimpleNamespace(
         set_summary=lambda value: None, set_message=lambda value: None
@@ -66,6 +72,52 @@ def test_action_output_and_schema_match_vendor_response(monkeypatch, response, a
     assert "action_result.data.*.results.properties.output.*.message" in paths
     assert "action_result.data.*.results.value.*.message" in paths
     assert "action_result.data.*.displayStatus" not in paths
+
+
+@pytest.mark.parametrize(
+    ("status_code", "body", "pending"),
+    [
+        (202, None, True),
+        (202, {"status": "InProgress"}, True),
+        (200, None, False),
+        (
+            200,
+            {"status": "Failed", "error": {"message": "Guest command failed"}},
+            False,
+        ),
+        (200, {"value": [ROW]}, False),
+    ],
+)
+def test_get_results_reports_pending_without_failing_lookup(
+    monkeypatch, status_code, body, pending
+):
+    request = Mock(return_value=httpx.Response(status_code, json=body))
+    monkeypatch.setattr(helper, "_send_request", request)
+    action = app.get_actions()["get_results"]
+    results = []
+    monkeypatch.setattr(
+        app, "actions_manager", SimpleNamespace(add_result=results.append)
+    )
+    params = action.params_class(results_url=URL, subscription_id="sub")
+    asset = SimpleNamespace(subscription_id="default")
+    soar = Mock()
+    soar.get_message.side_effect = lambda: soar.set_message.call_args.args[0]
+    soar.get_summary.side_effect = lambda: soar.set_summary.call_args.args[0]
+
+    assert action(params, soar=soar, asset=asset) is True
+
+    request.assert_called_once_with(asset, URL, method="GET")
+    assert len(results) == 1
+    result = results[0]
+    expected = {"results_url": URL, "results": body or {}}
+    status = "Successfully fetched result"
+    if pending:
+        expected["operation_status"] = "Pending"
+        status = "Azure command results are pending"
+    assert result.get_data() == [expected]
+    assert result.get_param() == params.model_dump()
+    assert result.get_summary() == {"status": status}
+    assert result.get_message() == f"Status: {status}"
 
 
 def test_address_prefix_list_validates_and_generates_item_path():

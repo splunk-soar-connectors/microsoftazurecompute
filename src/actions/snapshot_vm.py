@@ -12,14 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionOutput
+from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..resource_tags import ResourceTagsOutput
-from ..helper import make_azure_request, make_view_result, validate_arm_path_value
+from ..helper import make_azure_request, validate_arm_path_value
 from ..consts import VM_SNAPSHOT_VM_ENDPOINT
+from ..views import (
+    AppRuns,
+    SubscriptionSummary,
+    render_action_results,
+    with_view_subscription,
+)
 
 
 class SnapshotVmParams(Params):
@@ -114,26 +119,14 @@ class SnapshotVmOutput(PermissiveActionOutput):
     tags: ResourceTagsOutput | None = None
 
 
-class SnapshotVmSummary(ActionOutput):
+class SnapshotVmSummary(SubscriptionSummary):
     status: str
     provisioning_state: str
 
 
-@app.view_handler(template="microsoftazurecompute_snapshot_vm.html")
-def display_snapshot_vm(
-    outputs: list[SnapshotVmOutput], params: list[SnapshotVmParams]
-) -> dict:
-    return make_view_result(
-        outputs,
-        params,
-        {
-            "resource_group_name": "resource_group_name",
-            "snapshot_name": "snapshot_name",
-            "location": "location",
-            "create_option": "create_option",
-            "source_resource_id": "source_resource_id",
-            "source_uri": "source_uri",
-        },
+def display_snapshot_vm(_action: str, all_app_runs: AppRuns, context: dict) -> str:
+    return render_action_results(
+        "microsoftazurecompute_snapshot_vm.html", all_app_runs, context
     )
 
 
@@ -145,7 +138,7 @@ def display_snapshot_vm(
     summary_type=SnapshotVmSummary,
     view_handler=display_snapshot_vm,
 )
-@preserve_failure_params
+@with_view_subscription
 def snapshot_vm(
     params: SnapshotVmParams, soar: SOARClient, asset: Asset
 ) -> SnapshotVmOutput:

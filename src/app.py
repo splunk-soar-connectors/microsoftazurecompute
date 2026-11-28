@@ -12,7 +12,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import time
-from hmac import compare_digest
 
 from soar_sdk.abstract import SOARClient
 from soar_sdk.app import App
@@ -28,8 +27,8 @@ from .auth import (
     get_access_token,
     get_authorization_flow,
     get_azure_oauth_client,
-    grant_admin_consent,
     is_client_credentials,
+    record_admin_consent,
 )
 from .consts import VM_LIST_VMS_ALL_ENDPOINT
 from .helper import make_azure_request
@@ -82,9 +81,8 @@ app = App(
 
 @app.test_connectivity()
 def test_connectivity(soar: SOARClient, asset: Asset) -> None:
-    redirect_uri = app.get_webhook_url("oauth_callback")
-
     if not is_client_credentials(asset):
+        redirect_uri = app.get_webhook_url("oauth_callback")
         flow = get_authorization_flow(asset, soar.get_asset_id(), redirect_uri)
         if asset.admin_access:
             consent_state = create_admin_consent_state(asset)
@@ -95,7 +93,7 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
             for _ in range(40):
                 time.sleep(3)
                 auth_state = asset.auth_state.get_all(force_reload=True)
-                if auth_state.get("azure_admin_consent"):
+                if auth_state.get("azure_admin_consent") == consent_state:
                     break
             else:
                 raise ActionFailure(
@@ -121,23 +119,18 @@ def oauth_callback(request: WebhookRequest[Asset]) -> WebhookResponse:
     query = {key: values[0] if values else "" for key, values in request.query.items()}
     admin_consent = query.get("admin_consent")
     if admin_consent is not None:
-        auth_state = request.asset.auth_state.get_all(force_reload=True)
-        expected_state = auth_state.get("azure_admin_consent_state", "")
-        callback_state = query.get("state", "")
-        if (
-            not expected_state
-            or not callback_state
-            or not compare_digest(expected_state, callback_state)
+        granted = admin_consent.lower() == "true"
+        if not record_admin_consent(
+            request.asset, query.get("state", ""), granted=granted
         ):
             return WebhookResponse.text_response(
                 content="Invalid or expired authorization state", status_code=400
             )
-        if admin_consent.lower() != "true":
+        if not granted:
             return WebhookResponse.text_response(
                 content="Admin Consent declined. Please close this window and try again later.",
                 status_code=400,
             )
-        grant_admin_consent(request.asset)
         return WebhookResponse.text_response(
             content="Admin Consent received. Please close this window.", status_code=200
         )

@@ -51,7 +51,8 @@ def test_invalid_tags_fail_before_request_without_traceback(
         resource_group_name="rg", group_name="sg", location="West US", tags=tags
     )
 
-    assert action(params, asset=object()) is False
+    asset = SimpleNamespace(subscription_id="asset-subscription")
+    assert action(params, asset=asset) is False
 
     request.assert_not_called()
     assert len(results) == 1
@@ -80,10 +81,13 @@ def test_legacy_accepted_tags_preserve_request_body(
         resource_group_name="rg", group_name="sg", location="West US", tags=tags
     )
     soar = SimpleNamespace(
-        set_summary=lambda value: None, set_message=lambda value: None
+        get_summary=lambda: None,
+        set_summary=lambda value: None,
+        set_message=lambda value: None,
     )
 
-    action.__wrapped__(params, soar, object())
+    asset = SimpleNamespace(subscription_id="asset-subscription")
+    action.__wrapped__(params, soar, asset)
 
     request.assert_called_once()
     body = request.call_args.kwargs["json_body"]

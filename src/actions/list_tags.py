@@ -12,13 +12,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionOutput
+from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..helper import failed_collection_result, make_azure_collection_request
 from ..consts import VM_LIST_TAGS_ENDPOINT
+from ..views import (
+    AppRuns,
+    SubscriptionSummary,
+    render_action_results,
+    with_view_subscription,
+)
 
 
 class ListTagsParams(Params):
@@ -55,14 +60,14 @@ class ListTagsOutput(PermissiveActionOutput):
     values: list[ValuesOutput]
 
 
-class ListTagsSummary(ActionOutput):
+class ListTagsSummary(SubscriptionSummary):
     num_tags: int
 
 
-@app.view_handler(template="microsoftazurecompute_list_tags.html")
-def display_list_tags(outputs: list[ListTagsOutput]) -> dict:
-    data = [output.model_dump() for output in outputs]
-    return {"results": [{"data": data, "param": {}, "summary": {}}]}
+def display_list_tags(_action: str, all_app_runs: AppRuns, context: dict) -> str:
+    return render_action_results(
+        "microsoftazurecompute_list_tags.html", all_app_runs, context
+    )
 
 
 @app.action(
@@ -72,7 +77,7 @@ def display_list_tags(outputs: list[ListTagsOutput]) -> dict:
     summary_type=ListTagsSummary,
     view_handler=display_list_tags,
 )
-@preserve_failure_params
+@with_view_subscription
 def list_tags(
     params: ListTagsParams, soar: SOARClient, asset: Asset
 ) -> list[ListTagsOutput]:

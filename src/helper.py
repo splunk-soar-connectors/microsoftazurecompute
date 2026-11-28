@@ -16,10 +16,10 @@ import re
 import time
 from urllib.parse import urlparse
 
+import httpx
 from soar_sdk.action_results import ActionOutput, ActionResult
 from soar_sdk.auth import create_oauth_client
 from soar_sdk.auth.client import OAuthClientError
-from soar_sdk.params import Params
 from soar_sdk.exceptions import ActionFailure
 
 from .auth import (
@@ -103,8 +103,6 @@ def _send_request(
     verify: bool = True,
     timeout: float = 30.0,
 ):
-    import httpx
-
     request_headers = {"Accept": "application/json"}
     if json_body is not None or data is not None:
         request_headers["Content-Type"] = "application/json"
@@ -242,8 +240,8 @@ def make_azure_collection_request(
         seen_links.add(next_link)
 
         try:
-            page = make_absolute_request(asset, next_link)
-        except (ActionFailure, ValueError) as exc:
+            _, page = make_absolute_request(asset, next_link)
+        except (ActionFailure, OAuthClientError, ValueError) as exc:
             return values, f"Unable to retrieve the next Azure page: {exc}"
 
         if not isinstance(page, dict):
@@ -258,10 +256,11 @@ def make_azure_collection_request(
 
 
 def make_absolute_request(asset, url: str, *, method: str = "GET"):
+    """Return the HTTP status and decoded body of a validated ARM request."""
     if not is_allowed_arm_url(url):
         raise ValueError("Please provide a valid Azure management URL")
     response = _send_request(asset, url, method=method)
-    return _response_data(response)
+    return response.status_code, _response_data(response)
 
 
 def make_vm_start_request(
@@ -557,22 +556,3 @@ def failed_collection_result(
     if summary is not None:
         result.set_summary(summary.model_dump(by_alias=True))
     return result
-
-
-def make_view_result(
-    outputs: list[ActionOutput],
-    action_params: list[Params],
-    param_fields: dict[str, str],
-) -> dict:
-    """Group view rows by their SDK-provided action parameters."""
-    groups: dict[tuple, dict] = {}
-    for output, params in zip(outputs, action_params, strict=True):
-        param = {name: getattr(params, field) for name, field in param_fields.items()}
-        key = tuple(param.values())
-        if key not in groups:
-            groups[key] = {"data": [], "param": param, "summary": {}}
-        groups[key]["data"].append(output.model_dump())
-
-    if not groups:
-        return {"results": [{"data": [], "param": {}, "summary": {}}]}
-    return {"results": list(groups.values())}

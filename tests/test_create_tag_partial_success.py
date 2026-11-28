@@ -15,14 +15,20 @@
 
 from importlib import import_module
 from types import SimpleNamespace
+from unittest.mock import Mock
 
+import pytest
 from soar_sdk.action_results import ActionResult
+from soar_sdk.auth.client import AuthorizationRequiredError
 from soar_sdk.exceptions import ActionFailure
 
 
-def test_create_tag_preserves_created_name_when_value_retry_fails(monkeypatch):
+@pytest.mark.parametrize("error_type", [ActionFailure, AuthorizationRequiredError])
+def test_create_tag_preserves_created_name_when_value_retry_fails(
+    monkeypatch, error_type
+):
     action_module = import_module("src.actions.create_tag")
-    retry_error = ActionFailure("Status Code: 403. Tag value write was denied")
+    retry_error = error_type("Tag value write was denied")
     calls = []
 
     def make_azure_request(asset, endpoint, **kwargs):
@@ -59,3 +65,35 @@ def test_create_tag_preserves_created_name_when_value_retry_fails(monkeypatch):
         }
     ]
     assert len(calls) == 3
+
+
+@pytest.mark.parametrize("create_name", [False, True])
+def test_create_tag_value_preserves_both_responses_when_name_is_created(
+    monkeypatch, create_name
+):
+    action_module = import_module("src.actions.create_tag")
+    count = {"type": "Total", "value": 0}
+    name_response = {"id": "/tagNames/team", "tagName": "team", "count": count}
+    value_response = {
+        "id": "/tagNames/team/tagValues/infra",
+        "tagValue": "infra",
+        "count": count,
+    }
+    responses = [value_response]
+    if create_name:
+        responses = [
+            ActionFailure("PredefinedTagNameNotFound"),
+            name_response,
+            *responses,
+        ]
+    request = Mock(side_effect=responses)
+    monkeypatch.setattr(action_module, "make_azure_request", request)
+    params = action_module.CreateTagParams(tag_name="team", tag_value="infra")
+
+    result = action_module.create_tag.__wrapped__(params, Mock(), Mock())
+
+    expected = {**value_response, "tagName": "team"}
+    if create_name:
+        expected["created_tag_name"] = name_response
+    assert result.model_dump() == expected
+    assert request.call_count == (3 if create_name else 1)

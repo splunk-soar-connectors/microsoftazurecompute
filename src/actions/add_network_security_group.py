@@ -12,20 +12,24 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 from soar_sdk.abstract import SOARClient
-from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionOutput
+from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     make_azure_request,
-    make_view_result,
     parse_resource_tags,
     validate_arm_path_value,
 )
 import json
 from ..consts import VM_SECURITY_GROUP_ENDPOINT
+from ..views import (
+    AppRuns,
+    SubscriptionSummary,
+    render_action_results,
+    with_view_subscription,
+)
 
 
 class AddNetworkGroupParams(Params):
@@ -154,27 +158,15 @@ class AddNetworkGroupOutput(PermissiveActionOutput):
 PropertiesOutput.model_rebuild()
 
 
-class AddNetworkSecurityGroupSummary(ActionOutput):
+class AddNetworkSecurityGroupSummary(SubscriptionSummary):
     status: str
 
 
-@app.view_handler(template="microsoftazurecompute_add_network_security_group.html")
 def display_add_network_security_group(
-    outputs: list[AddNetworkGroupOutput], params: list[AddNetworkGroupParams]
-) -> dict:
-    return make_view_result(
-        outputs,
-        params,
-        {
-            "resource_group_name": "resource_group_name",
-            "group_name": "group_name",
-            "location": "location",
-            "tags": "tags",
-            "default_security_rules": "default_security_rules",
-            "provisioning_state": "provisioning_state",
-            "resource_guid": "resource_guid",
-            "security_rules": "security_rules",
-        },
+    _action: str, all_app_runs: AppRuns, context: dict
+) -> str:
+    return render_action_results(
+        "microsoftazurecompute_add_network_security_group.html", all_app_runs, context
     )
 
 
@@ -187,7 +179,7 @@ def display_add_network_security_group(
     summary_type=AddNetworkSecurityGroupSummary,
     view_handler=display_add_network_security_group,
 )
-@preserve_failure_params
+@with_view_subscription
 def add_network_security_group(
     params: AddNetworkGroupParams, soar: SOARClient, asset: Asset
 ) -> AddNetworkGroupOutput:

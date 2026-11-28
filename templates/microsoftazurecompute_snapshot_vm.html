@@ -75,133 +75,140 @@ and limitations under the License.
               padding-right:10px">
     <!-- Main Div -->
     {% for result in results %}
-      <!-- loop for each result -->
-      {% if result.data %}
-        <div class="info">
-          <h4 class="wf-h4-style">Info</h4>
-          <table class="wf-table-vertical">
-            <tr>
-              <td>Resource Group Name</td>
-              <td>
-                <a href="javascript:;"
-                   onclick="context_menu(this, [{'contains': ['vm management resource group'], 'value':{{ result.param.resource_group_name|to_json|safe }} }], 0, {{ container }}, null, false);">
-                  {{ result.param.resource_group_name }}
-                  &nbsp;
-                  <span class="fa fa-caret-down" style="font-size: smaller;"></span>
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <td>Snapshot Name</td>
-              <td>{{ result.param.snapshot_name }}</td>
-            </tr>
-            <tr>
-              <td>Location</td>
-              <td>{{ result.param.location }}</td>
-            </tr>
-            <tr>
-              <td>Create Option</td>
-              <td>{{ result.param.create_option }}</td>
-            </tr>
-            {% if result.param.image_reference %}
+      <section class="azure-compute-result">
+        {% include "microsoftazurecompute_result_header.html" %}
+        <!-- loop for each result -->
+        {% if result.data %}
+          <div class="info">
+            <h4 class="wf-h4-style">Info</h4>
+            <table class="wf-table-vertical">
               <tr>
-                <td>Image Reference</td>
-                <td>{{ result.param.image_reference }}</td>
+                <td>Resource Group Name</td>
+                <td>
+                  <a href="javascript:;"
+                     onclick="context_menu(this, [{'contains': ['vm management resource group'], 'value':{{ result.param.resource_group_name|to_json|forceescape }} }], 0, {{ container }}, null, false);">
+                    {{ result.param.resource_group_name }}
+                    &nbsp;
+                    <span class="fa fa-caret-down" style="font-size: smaller;"></span>
+                  </a>
+                </td>
               </tr>
-            {% endif %}
-            {% if result.param.source_resource_id %}
               <tr>
-                <td>Source Resource ID</td>
-                <td>{{ result.param.source_resource_id }}</td>
+                <td>Snapshot Name</td>
+                <td>{{ result.param.snapshot_name }}</td>
               </tr>
-            {% endif %}
-            {% if result.param.source_uri %}
               <tr>
-                <td>Source URI</td>
-                <td>{{ result.param.source_uri }}</td>
+                <td>Location</td>
+                <td>{{ result.param.location }}</td>
               </tr>
-            {% endif %}
-            {% if result.param.storage_account_id %}
               <tr>
-                <td>Storage Account ID</td>
-                <td>{{ result.param.storage_account_id }}</td>
+                <td>Create Option</td>
+                <td>{{ result.param.create_option }}</td>
               </tr>
-            {% endif %}
-          </table>
-        </div>
-        {% for data in result.data %}
-          <h3 class="wf-h4-style">{{ data.name }}</h3>
-          <table class="wf-table-vertical">
-            <tr>
-              <th>Location</th>
-              <td>{{ data.location }}</td>
-            </tr>
-            <tr>
-              <th>Is Arm Resource</th>
-              <td>{{ data.properties.isArmResource }}</td>
-            </tr>
-            <tr>
-              <th>Disk Size (GB)</th>
-              <td>{{ data.properties.diskSizeGB }}</td>
-            </tr>
-            <tr>
-              <th>OS Type</th>
-              <td>{{ data.properties.osType }}</td>
-            </tr>
-            <tr>
-              <th>Fault Domain</th>
-              <td>
-                <a href="javascript:;"
-                   onclick="context_menu(this, [{'contains': ['domain'], 'value':{{ data.properties.faultDomain|to_json|safe }} }], 0, {{ container }}, null, false);">
-                  {{ data.properties.faultDomain }}
-                  &nbsp;
-                  <span class="fa fa-caret-down" style="font-size: smaller;"></span>
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <th>Provisioning State</th>
-              <td>{{ data.properties.provisioningState }}</td>
-            </tr>
-            <tr>
-              <th>Sku Name</th>
-              <td>{{ data.sku.name }}</td>
-            </tr>
-            <tr>
-              <th>Sku Tier</th>
-              <td>{{ data.sku.tier }}</td>
-            </tr>
-            <tr>
-              <th>Create Option</th>
-              <td>{{ data.properties.creationData.createOption }}</td>
-            </tr>
-            <tr>
-              <th>Source Resource ID</th>
-              <td>{{ data.properties.creationData.sourceResourceId }}</td>
-            </tr>
-          </table>
-          {% if data.tags %}
-            <br>
-            <table class="wf-table-horizontal">
-              <tr>
-                <th>Tag Name</th>
-                <th>Tag Value</th>
-              </tr>
-              {% for key, val in data.tags.items() %}
+              {% if result.param.image_reference %}
                 <tr>
-                  <td>{{ key }}</td>
-                  <td>{{ val }}</td>
+                  <td>Image Reference</td>
+                  <td>{{ result.param.image_reference }}</td>
                 </tr>
-              {% endfor %}
+              {% endif %}
+              {% if result.param.source_resource_id %}
+                <tr>
+                  <td>Source Resource ID</td>
+                  <td>{{ result.param.source_resource_id }}</td>
+                </tr>
+              {% endif %}
+              {% if result.param.source_uri %}
+                <tr>
+                  <td>Source URI</td>
+                  <td>{{ result.param.source_uri }}</td>
+                </tr>
+              {% endif %}
+              {% if result.param.storage_account_id %}
+                <tr>
+                  <td>Storage Account ID</td>
+                  <td>{{ result.param.storage_account_id }}</td>
+                </tr>
+              {% endif %}
             </table>
-          {% endif %}
-          <br>
-        {% endfor %}
+          </div>
+          {% for data in result.data %}
+            <h3 class="wf-h4-style">{{ data.name }}</h3>
+            <table class="wf-table-vertical">
+              <tr>
+                <th>Location</th>
+                <td>{{ data.location }}</td>
+              </tr>
+              <tr>
+                <th>Is Arm Resource</th>
+                <td>{{ data.properties.isArmResource }}</td>
+              </tr>
+              <tr>
+                <th>Disk Size (GB)</th>
+                <td>{{ data.properties.diskSizeGB }}</td>
+              </tr>
+              <tr>
+                <th>OS Type</th>
+                <td>{{ data.properties.osType }}</td>
+              </tr>
+              <tr>
+                <th>Fault Domain</th>
+                <td>
+                  {% if data.properties.faultDomain is defined and data.properties.faultDomain is not none %}
+                    <a href="javascript:;"
+                       onclick="context_menu(this, [{'contains': ['domain'], 'value':{{ data.properties.faultDomain|to_json|forceescape }} }], 0, {{ container }}, null, false);">
+                      {{ data.properties.faultDomain }}
+                      &nbsp;
+                      <span class="fa fa-caret-down" style="font-size: smaller;"></span>
+                    </a>
+                  {% endif %}
+                </td>
+              </tr>
+              <tr>
+                <th>Provisioning State</th>
+                <td>{{ data.properties.provisioningState }}</td>
+              </tr>
+              <tr>
+                <th>Sku Name</th>
+                <td>{{ data.sku.name }}</td>
+              </tr>
+              <tr>
+                <th>Sku Tier</th>
+                <td>{{ data.sku.tier }}</td>
+              </tr>
+              <tr>
+                <th>Create Option</th>
+                <td>{{ data.properties.creationData.createOption }}</td>
+              </tr>
+              <tr>
+                <th>Source Resource ID</th>
+                <td>{{ data.properties.creationData.sourceResourceId }}</td>
+              </tr>
+            </table>
+            {% if data.tags %}
+              <br>
+              <table class="wf-table-horizontal">
+                <tr>
+                  <th>Tag Name</th>
+                  <th>Tag Value</th>
+                </tr>
+                {% for key, val in data.tags.items() %}
+                  <tr>
+                    <td>{{ key }}</td>
+                    <td>{{ val }}</td>
+                  </tr>
+                {% endfor %}
+              </table>
+            {% endif %}
+            <br>
+          {% endfor %}
+          <!-- loop for each data end -->
+        {% else %}
+          <h4 class="wf-h4-style">No data found</h4>
+        {% endif %}
         <!-- loop for each data end -->
-      {% else %}
-        <h4 class="wf-h4-style">No data found</h4>
-      {% endif %}
-      <!-- loop for each data end -->
+      </section>
+    {% else %}
+      <h4 class="wf-h4-style">No data found</h4>
     {% endfor %}
     <!-- loop for each result end -->
   </div>

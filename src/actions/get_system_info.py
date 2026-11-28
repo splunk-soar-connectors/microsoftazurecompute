@@ -15,11 +15,16 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..resource_tags import ResourceTagsOutput
-from ..helper import make_azure_request, make_view_result, validate_arm_path_value
+from ..helper import make_azure_request, validate_arm_path_value
 from ..consts import VM_GET_SYSTEM_INFO_ENDPOINT
+from ..views import (
+    AppRuns,
+    SubscriptionSummary,
+    render_action_results,
+    with_view_subscription,
+)
 
 
 class GetSystemInfoParams(Params):
@@ -190,17 +195,9 @@ ExtensionPropertiesOutput.model_rebuild()
 PropertiesOutput.model_rebuild()
 
 
-@app.view_handler(template="microsoftazurecompute_get_system_info.html")
-def display_get_system_info(
-    outputs: list[GetSystemInfoOutput], params: list[GetSystemInfoParams]
-) -> dict:
-    return make_view_result(
-        outputs,
-        params,
-        {
-            "resource_group_name": "resource_group_name",
-            "vm_name": "vm_name",
-        },
+def display_get_system_info(_action: str, all_app_runs: AppRuns, context: dict) -> str:
+    return render_action_results(
+        "microsoftazurecompute_get_system_info.html", all_app_runs, context
     )
 
 
@@ -208,9 +205,10 @@ def display_get_system_info(
     description="Get information about a VM",
     action_type="investigate",
     read_only=True,
+    summary_type=SubscriptionSummary,
     view_handler=display_get_system_info,
 )
-@preserve_failure_params
+@with_view_subscription
 def get_system_info(
     params: GetSystemInfoParams, soar: SOARClient, asset: Asset
 ) -> GetSystemInfoOutput:
@@ -224,5 +222,6 @@ def get_system_info(
     response = make_azure_request(
         asset, endpoint, subscription_id=params.subscription_id
     )
+    soar.set_summary(SubscriptionSummary())
     soar.set_message("The system info was successfully retrieved")
     return GetSystemInfoOutput(**response)
