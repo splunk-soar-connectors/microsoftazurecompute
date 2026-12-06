@@ -14,7 +14,7 @@ from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import httpx
+import httpx2
 import pytest
 
 from src import helper
@@ -91,7 +91,7 @@ def test_action_output_and_schema_match_vendor_response(monkeypatch, response, a
 def test_get_results_reports_pending_without_failing_lookup(
     monkeypatch, status_code, body, pending
 ):
-    request = Mock(return_value=httpx.Response(status_code, json=body))
+    request = Mock(return_value=httpx2.Response(status_code, json=body))
     monkeypatch.setattr(helper, "_send_request", request)
     action = app.get_actions()["get_results"]
     results = []

@@ -17,6 +17,7 @@ from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import httpx2
 import pytest
 
 from soar_sdk.auth import AuthorizationCodeFlow, ClientCredentialsFlow
@@ -134,6 +135,52 @@ def test_connectivity_requires_consent_for_the_current_attempt(
             app_module.test_connectivity.__wrapped__(soar, asset)
         flow.get_authorization_url.assert_not_called()
         arm_request.assert_not_called()
+
+
+def test_delegated_connectivity_persists_exchanged_token(monkeypatch):
+    app_module = import_module("src.app")
+    asset = make_asset()
+    asset.admin_access = False
+    soar = SimpleNamespace(get_asset_id=lambda: "asset-id")
+    callback_url = "https://soar.example/callback"
+    flow = get_authorization_flow(asset, "asset-id", callback_url)
+    token_response = httpx2.Response(
+        200,
+        request=httpx2.Request("POST", flow.client.config.token_endpoint),
+        json={
+            "access_token": "test-access",
+            "refresh_token": "test-refresh",
+            "expires_in": 3600,
+            "token_type": "Bearer",
+        },
+    )
+    exchange_token = Mock(return_value=token_response)
+    arm_request = Mock()
+    monkeypatch.setattr(app_module.app, "get_webhook_url", lambda route: callback_url)
+    monkeypatch.setattr(app_module, "get_authorization_flow", lambda *args: flow)
+    monkeypatch.setattr(flow.client._http_client, "post", exchange_token)
+    monkeypatch.setattr(app_module, "make_azure_request", arm_request)
+
+    def deliver_callback(_seconds):
+        session = flow.client.get_pending_session()
+        assert session is not None
+        request = SimpleNamespace(
+            asset=asset, query={"state": [session.state], "code": ["test-code"]}
+        )
+        assert oauth_callback(request).status_code == 200
+
+    monkeypatch.setattr(app_module.time, "sleep", deliver_callback)
+
+    app_module.test_connectivity.__wrapped__(soar, asset)
+
+    fresh_client = get_azure_oauth_client(asset)
+    token = fresh_client.get_stored_token()
+    assert token is not None
+    assert token.access_token == "test-access"
+    assert token.refresh_token == "test-refresh"
+    assert fresh_client.get_pending_session() is None
+    exchange_token.assert_called_once()
+    arm_request.assert_called_once()
 
 
 def test_delegated_auth_uses_sdk_flow_and_legacy_scope():

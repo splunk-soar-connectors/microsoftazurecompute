@@ -17,7 +17,7 @@ from types import SimpleNamespace
 from importlib import import_module
 from unittest.mock import Mock
 
-import httpx
+import httpx2
 import pytest
 
 from src import helper
@@ -30,7 +30,7 @@ ASSET = SimpleNamespace(subscription_id="sub")
 
 
 def response(status=200, payload=None, **headers):
-    return httpx.Response(
+    return httpx2.Response(
         status, json=payload if payload is not None else {}, headers=headers
     )
 

@@ -11,13 +11,51 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Regression coverage for Azure VM failure summaries."""
+"""Regression coverage for Azure VM failure messages and summaries."""
 
 from importlib import import_module
 from types import SimpleNamespace
 
+import httpx2
 import pytest
 from soar_sdk.exceptions import ActionFailure
+
+from src import helper
+from src.app import app
+
+
+@pytest.mark.parametrize(
+    "action_name,error_code,detail",
+    [
+        ("generalize_vm", "ResourceNotFound", "The virtual machine was not found."),
+        ("delete_vm", "ResourceGroupNotFound", "The resource group was not found."),
+        ("deallocate_vm", "ResourceNotFound", "The virtual machine was not found."),
+    ],
+)
+def test_vm_action_404_preserves_legacy_message(
+    monkeypatch, action_name, error_code, detail
+):
+    action = app.get_actions()[action_name]
+    response = httpx2.Response(
+        404, json={"error": {"code": error_code, "message": detail}}
+    )
+    monkeypatch.setattr(helper, "_send_request", lambda *args, **kwargs: response)
+    results = []
+    monkeypatch.setattr(
+        app, "actions_manager", SimpleNamespace(add_result=results.append)
+    )
+    params = action.params_class(resource_group_name="rg", vm_name="missing")
+    soar = SimpleNamespace(get_message=lambda: "", get_summary=lambda: None)
+    asset = SimpleNamespace(subscription_id="sub")
+
+    assert action(params, soar=soar, asset=asset) is False
+
+    (result,) = results
+    assert result.get_status() is False
+    assert result.get_message() == (
+        f"Error from server. Status Code: 404. Data from server: {detail}. "
+        f"Response code from server: {error_code}"
+    )
 
 
 @pytest.mark.parametrize(

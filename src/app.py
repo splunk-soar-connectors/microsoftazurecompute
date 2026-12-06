@@ -104,11 +104,13 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
         logger.info(
             f"Please authorize user in a separate tab using URL: {authorization_url}"
         )
-        flow.wait_for_authorization(
+        token = flow.wait_for_authorization(
             on_progress=lambda iteration: logger.progress(
                 f"Waiting for authorization... ({iteration})"
             )
         )
+        # SDK 8.1.1 overwrites the new token when clearing the authorization session.
+        flow.client._store_token(token)
 
     get_access_token(asset, force_renew=is_client_credentials(asset))
     make_azure_request(asset, VM_LIST_VMS_ALL_ENDPOINT)

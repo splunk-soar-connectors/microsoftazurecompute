@@ -17,7 +17,7 @@ from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-import httpx
+import httpx2
 import pytest
 
 from src import helper
@@ -28,7 +28,7 @@ LOCATION = "https://management.azure.com/subscriptions/override/operations/locat
 
 
 def response(code=200, payload=None, headers=None):
-    return httpx.Response(
+    return httpx2.Response(
         code, json=payload if payload is not None else {}, headers=headers
     )
 
@@ -121,7 +121,7 @@ def test_wait_confirms_operation_without_results_fetch_or_vm_probe(run_action):
 
 @pytest.mark.parametrize("code", [200, 204])
 def test_synchronous_completion_needs_no_poll(run_action, code):
-    state = run_action([httpx.Response(code)], wait_for_completion=True)
+    state = run_action([httpx2.Response(code)], wait_for_completion=True)
     assert state.status is True
     state.send.assert_called_once()
     assert state.sleeps == []

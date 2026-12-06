@@ -16,7 +16,7 @@ import re
 import time
 from urllib.parse import urlparse
 
-import httpx
+import httpx2
 from soar_sdk.action_results import ActionOutput, ActionResult
 from soar_sdk.auth import create_oauth_client
 from soar_sdk.auth.client import OAuthClientError
@@ -122,7 +122,7 @@ def _send_request(
             if name.lower() != "authorization"
         }
         outgoing_headers["Authorization"] = f"Bearer {token}"
-        with httpx.Client(
+        with httpx2.Client(
             timeout=timeout, verify=verify, follow_redirects=True
         ) as client:
             return client.request(
@@ -161,8 +161,15 @@ def _send_request(
         if response.status_code == 401:
             response = send_with_token(get_access_token(asset, force_renew=True))
         return response
-    except httpx.RequestError as exc:
+    except httpx2.RequestError as exc:
         raise ActionFailure(f"Error connecting to server: {exc}") from exc
+
+
+class _AzureResponseError(ActionFailure):
+    """Expose the legacy ARM error text as the action result message."""
+
+    def __str__(self) -> str:
+        return self.message
 
 
 def _response_data(response):
@@ -174,24 +181,27 @@ def _response_data(response):
         except (ValueError, json.JSONDecodeError) as exc:
             raise ActionFailure(f"Unable to parse JSON response: {exc}") from exc
 
-    message = None
     try:
         payload = response.json()
     except ValueError:
         payload = None
-    if isinstance(payload, dict):
-        error = payload.get("error")
-        if isinstance(error, dict):
-            code = error.get("code")
-            detail = error.get("message")
-            if detail:
-                message = f"{MS_AZURE_SERVER_ERR_MSG}. {detail}"
-                if code:
-                    message += f". Response code from server: {code}"
-        elif error:
-            message = f"{MS_AZURE_SERVER_ERR_MSG}. {error}"
-    if message is None:
-        message = response.text or "Empty response and no information in the header"
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(error, dict):
+        detail = error.get("message")
+        code = error.get("code")
+    else:
+        detail = error
+        code = None
+
+    if detail:
+        message = MS_AZURE_ERR_MSG.format(
+            status_code=response.status_code, err_msg=detail
+        )
+        if code:
+            message += f". Response code from server: {code}"
+        raise _AzureResponseError(f"{MS_AZURE_SERVER_ERR_MSG}. {message}")
+
+    message = response.text or "Empty response and no information in the header"
     raise ActionFailure(
         MS_AZURE_ERR_MSG.format(status_code=response.status_code, err_msg=message)
     )

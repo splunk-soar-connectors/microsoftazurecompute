@@ -15,6 +15,7 @@
 
 from importlib import import_module
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 
 def test_generate_token_forces_fresh_token(monkeypatch):
@@ -68,14 +69,9 @@ def test_delegated_connectivity_does_not_refresh_after_new_authorization(
     )
     calls = []
 
-    class FakeFlow:
-        def get_authorization_url(self):
-            return "https://login.example/authorize"
-
-        def wait_for_authorization(self, on_progress=None):
-            return None
-
-    monkeypatch.setattr(app_module, "get_authorization_flow", lambda *args: FakeFlow())
+    flow = Mock()
+    flow.get_authorization_url.return_value = "https://login.example/authorize"
+    monkeypatch.setattr(app_module, "get_authorization_flow", lambda *args: flow)
     monkeypatch.setattr(
         app_module,
         "get_access_token",
@@ -88,4 +84,7 @@ def test_delegated_connectivity_does_not_refresh_after_new_authorization(
 
     app_module.test_connectivity.__wrapped__(soar, asset)
 
+    flow.client._store_token.assert_called_once_with(
+        flow.wait_for_authorization.return_value
+    )
     assert calls == [False]

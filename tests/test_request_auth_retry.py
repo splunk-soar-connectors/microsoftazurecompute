@@ -15,7 +15,7 @@
 
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
 
 from src import helper
@@ -27,7 +27,7 @@ def request_transport(monkeypatch):
     requests = []
     tokens = []
     responses = []
-    client_class = httpx.Client
+    client_class = httpx2.Client
 
     def send(request):
         requests.append(request)
@@ -39,9 +39,9 @@ def request_transport(monkeypatch):
 
     monkeypatch.setattr(helper, "get_access_token", get_token)
     monkeypatch.setattr(
-        httpx,
+        httpx2,
         "Client",
-        lambda **kwargs: client_class(transport=httpx.MockTransport(send), **kwargs),
+        lambda **kwargs: client_class(transport=httpx2.MockTransport(send), **kwargs),
     )
     return SimpleNamespace(requests=requests, tokens=tokens, responses=responses)
 
@@ -49,7 +49,7 @@ def request_transport(monkeypatch):
 @pytest.mark.parametrize("phrase", MS_AZURE_INVALID_TOKEN_MSGS)
 @pytest.mark.parametrize("status_code", [200, 201, 202, 400, 403, 500])
 def test_response_text_does_not_replay_request(request_transport, status_code, phrase):
-    response = httpx.Response(status_code, json={"message": phrase})
+    response = httpx2.Response(status_code, json={"message": phrase})
     request_transport.responses.append(response)
 
     result = helper._send_request(
@@ -67,7 +67,7 @@ def test_response_text_does_not_replay_request(request_transport, status_code, p
 @pytest.mark.parametrize("retry_status", [200, 401])
 def test_401_renews_and_retries_once(request_transport, retry_status):
     request_transport.responses.extend(
-        [httpx.Response(401), httpx.Response(retry_status)]
+        [httpx2.Response(401), httpx2.Response(retry_status)]
     )
 
     response = helper._send_request(

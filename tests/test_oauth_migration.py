@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from types import SimpleNamespace
 
-import httpx
+import httpx2
 import pytest
 from soar_sdk.auth.models import OAuthToken
 from soar_sdk.exceptions import ActionFailure
@@ -140,7 +140,7 @@ def test_http_request_migrates_before_sdk_client_creation(monkeypatch):
     def client(asset, **kwargs):
         assert asset.auth_state.current["oauth"]["token"]["refresh_token"] == "refresh"
         yield SimpleNamespace(
-            request=lambda *args, **kwargs: httpx.Response(200, json={})
+            request=lambda *args, **kwargs: httpx2.Response(200, json={})
         )
 
     monkeypatch.setattr(helper, "create_oauth_client", client)
