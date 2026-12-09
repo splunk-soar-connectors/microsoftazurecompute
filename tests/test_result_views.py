@@ -49,14 +49,11 @@ def renderer():
 @pytest.mark.parametrize(
     ("view", "menu_values"),
     [
-        ("add_application_security_group", ["engineering", "production"]),
         ("add_network_security_group", ["engineering", "production"]),
         ("get_system_info", ["engineering", "vm-1", "operator", "guest"]),
-        ("list_snapshots", ["engineering"]),
         ("list_tags", ["environment"]),
         ("list_virtual_networks", ["engineering", "resource"]),
         ("list_vms", ["engineering", "operator", "guest"]),
-        ("snapshot_vm", ["engineering", 0]),
     ],
 )
 def test_rendered_context_menu_keeps_its_complete_value(view, menu_values):
@@ -93,6 +90,48 @@ def test_rendered_context_menu_keeps_its_complete_value(view, menu_values):
     assert parser.values == menu_values
     if view == "list_tags":
         assert "production-tag" in html
+
+
+@pytest.mark.parametrize(
+    ("action", "data_paths"),
+    [
+        (
+            "list_snapshots",
+            [
+                "name",
+                "location",
+                "properties.creationData.sourceResourceId",
+                "properties.provisioningState",
+            ],
+        ),
+        (
+            "snapshot_vm",
+            [
+                "name",
+                "location",
+                "properties.creationData.createOption",
+                "properties.creationData.sourceResourceId",
+                "properties.diskSizeGB",
+                "properties.provisioningState",
+                "sku.name",
+            ],
+        ),
+        (
+            "add_application_security_group",
+            ["name", "location", "id", "properties.provisioningState"],
+        ),
+    ],
+)
+def test_native_table_uses_existing_data_and_subscription_datapaths(action, data_paths):
+    metadata = app.get_actions()[action].meta.model_dump()
+
+    assert metadata["render"] == {"type": "table"}
+    columns = [field for field in metadata["output"] if "column_name" in field]
+    assert [field["data_path"] for field in columns] == [
+        *(f"action_result.data.*.{path}" for path in data_paths),
+        "action_result.summary.subscription_id",
+    ]
+    assert columns[-1]["column_name"] == "Subscription ID"
 
 
 @pytest.mark.parametrize("view", ["list_vms", "get_system_info"])

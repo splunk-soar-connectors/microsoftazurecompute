@@ -142,10 +142,10 @@ action_result.parameter.group_name | string | `vm management group name` | |
 action_result.parameter.location | string | | |
 action_result.parameter.tags | string | | |
 action_result.parameter.subscription_id | string | | |
+action_result.data.\*.name | string | `vm management group name` | example_name |
+action_result.data.\*.location | string | | westus |
 action_result.data.\*.etag | string | | W/"b6eab29d-32f4-48d2-80e1-06f8dfb3616a" |
 action_result.data.\*.id | string | | /subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Network/applicationSecurityGroups/test_group |
-action_result.data.\*.location | string | | westus |
-action_result.data.\*.name | string | `vm management group name` | example_name |
 action_result.data.\*.properties.provisioningState | string | | Succeeded |
 action_result.data.\*.type | string | | Microsoft.Network/applicationSecurityGroups |
 action_result.summary.subscription_id | string | | |
@@ -633,9 +633,9 @@ action_result.status | string | | success failure |
 action_result.message | string | | |
 action_result.parameter.resource_group_name | string | `vm management resource group` | |
 action_result.parameter.subscription_id | string | | |
-action_result.data.\*.id | string | | /subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Compute/snapshots/mySnapshot1 |
-action_result.data.\*.location | string | | westus |
 action_result.data.\*.name | string | `vm management tag name` | mySnapshot1 |
+action_result.data.\*.location | string | | westus |
+action_result.data.\*.id | string | | /subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Compute/snapshots/mySnapshot1 |
 action_result.data.\*.properties.creationData.createOption | string | | Copy |
 action_result.data.\*.properties.creationData.sourceResourceId | string | | /subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/MYRESOURCEGROUP1/providers/Microsoft.Compute/disks/testVM_OsDisk_1_1c75b0f4f5df46ba88997aac183d8ad6 |
 action_result.data.\*.properties.creationData.sourceUri | string | | https://testdisks466.blob.core.windows.net/vhds/unmanagedVM20190125164741.vhd |
@@ -1000,8 +1000,8 @@ action_result.parameter.create_option | string | | |
 action_result.parameter.source_resource_id | string | | |
 action_result.parameter.source_uri | string | | |
 action_result.parameter.subscription_id | string | | |
-action_result.data.\*.location | string | | West US |
 action_result.data.\*.name | string | | my_new_snapshot |
+action_result.data.\*.location | string | | West US |
 action_result.data.\*.properties.creationData.createOption | string | | Copy |
 action_result.data.\*.properties.creationData.sourceResourceId | string | | subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Compute/snapshots/mySnapshot1 |
 action_result.data.\*.properties.creationData.sourceUri | string | | https://testdisks466.blob.core.windows.net/vhds/unmanagedVM20190125164741.vhd |

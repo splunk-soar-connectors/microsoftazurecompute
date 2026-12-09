@@ -19,12 +19,7 @@ from ..app import Asset, app
 from ..resource_tags import ResourceTagsOutput
 from ..helper import make_azure_request, validate_arm_path_value
 from ..consts import VM_SNAPSHOT_VM_ENDPOINT
-from ..views import (
-    AppRuns,
-    SubscriptionSummary,
-    render_action_results,
-    with_view_subscription,
-)
+from ..views import SubscriptionTableSummary, with_view_subscription
 
 
 class SnapshotVmParams(Params):
@@ -83,11 +78,14 @@ class SnapshotVmParams(Params):
 
 
 class CreationdataOutput(PermissiveActionOutput):
-    createOption: str = OutputField(example_values=["Copy"])
+    createOption: str = OutputField(
+        column_name="Create Option", example_values=["Copy"]
+    )
     sourceResourceId: str = OutputField(
+        column_name="Source Resource ID",
         example_values=[
             "subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Compute/snapshots/mySnapshot1"
-        ]
+        ],
     )
     sourceUri: str = OutputField(
         example_values=[
@@ -99,35 +97,33 @@ class CreationdataOutput(PermissiveActionOutput):
 class PropertiesOutput(PermissiveActionOutput):
     creationData: CreationdataOutput
     diskSizeBytes: float = OutputField(example_values=[13636730880])
-    diskSizeGB: float = OutputField(example_values=[30])
+    diskSizeGB: float = OutputField(column_name="Disk Size (GB)", example_values=[30])
     faultDomain: float = OutputField(cef_types=["domain"], example_values=[0])
     isArmResource: bool
     osType: str = OutputField(example_values=["Linux"])
-    provisioningState: str = OutputField(example_values=["Updating"])
+    provisioningState: str = OutputField(
+        column_name="Provisioning State", example_values=["Updating"]
+    )
 
 
 class SkuOutput(PermissiveActionOutput):
-    name: str = OutputField(example_values=["Standard_LRS"])
+    name: str = OutputField(column_name="SKU", example_values=["Standard_LRS"])
     tier: str = OutputField(example_values=["Standard"])
 
 
 class SnapshotVmOutput(PermissiveActionOutput):
-    location: str = OutputField(example_values=["West US"])
-    name: str = OutputField(example_values=["my_new_snapshot"])
+    name: str = OutputField(
+        column_name="Snapshot Name", example_values=["my_new_snapshot"]
+    )
+    location: str = OutputField(column_name="Location", example_values=["West US"])
     properties: PropertiesOutput
     sku: SkuOutput
     tags: ResourceTagsOutput | None = None
 
 
-class SnapshotVmSummary(SubscriptionSummary):
+class SnapshotVmSummary(SubscriptionTableSummary):
     status: str
     provisioning_state: str
-
-
-def display_snapshot_vm(_action: str, all_app_runs: AppRuns, context: dict) -> str:
-    return render_action_results(
-        "microsoftazurecompute_snapshot_vm.html", all_app_runs, context
-    )
 
 
 @app.action(
@@ -136,7 +132,7 @@ def display_snapshot_vm(_action: str, all_app_runs: AppRuns, context: dict) -> s
     read_only=False,
     verbose="While creating a snapshot using the COPY option, 'source_resource_id' parameter is required and while using the IMPORT option, 'source_uri' parameter is required. For the 'source_uri' parameter, the uri value should be valid page blob uri path. For more information refer to <a href='https://docs.microsoft.com/en-us/rest/api/compute/snapshots/create-or-update' target='_blank'>API Docs</a>.",
     summary_type=SnapshotVmSummary,
-    view_handler=display_snapshot_vm,
+    render_as="table",
 )
 @with_view_subscription
 def snapshot_vm(

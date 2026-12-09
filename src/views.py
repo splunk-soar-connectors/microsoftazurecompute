@@ -17,7 +17,7 @@ from collections.abc import Callable
 from functools import wraps
 from pathlib import Path
 
-from soar_sdk.action_results import ActionOutput, ActionResult
+from soar_sdk.action_results import ActionOutput, ActionResult, OutputField
 from soar_sdk.shims.phantom.action_result import ActionResult as PlatformActionResult
 from soar_sdk.views.template_renderer import get_template_renderer
 
@@ -32,6 +32,10 @@ _ARM_SUBSCRIPTION = re.compile(r"^/subscriptions/([^/]+)(?:/|$)", re.IGNORECASE)
 
 class SubscriptionSummary(ActionOutput):
     subscription_id: str | None = None
+
+
+class SubscriptionTableSummary(SubscriptionSummary):
+    subscription_id: str | None = OutputField(column_name="Subscription ID")
 
 
 def with_view_subscription(function: Callable) -> Callable:

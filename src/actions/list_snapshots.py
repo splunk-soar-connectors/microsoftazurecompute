@@ -24,12 +24,7 @@ from ..helper import (
 )
 from ..consts import VM_LIST_SNAPSHOTS_ENDPOINT
 from ..consts import VM_RESOURCE_GROUP_VALUE_PART
-from ..views import (
-    AppRuns,
-    SubscriptionSummary,
-    render_action_results,
-    with_view_subscription,
-)
+from ..views import SubscriptionTableSummary, with_view_subscription
 
 
 class ListSnapshotsParams(Params):
@@ -46,9 +41,10 @@ class ListSnapshotsParams(Params):
 class CreationdataOutput(PermissiveActionOutput):
     createOption: str = OutputField(example_values=["Copy"])
     sourceResourceId: str = OutputField(
+        column_name="Source Resource ID",
         example_values=[
             "/subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/MYRESOURCEGROUP1/providers/Microsoft.Compute/disks/testVM_OsDisk_1_1c75b0f4f5df46ba88997aac183d8ad6"
-        ]
+        ],
     )
     sourceUri: str = OutputField(
         example_values=[
@@ -62,7 +58,9 @@ class PropertiesOutput(PermissiveActionOutput):
     diskSizeGB: float = OutputField(example_values=[30])
     diskState: str = OutputField(example_values=["Unattached"])
     osType: str = OutputField(example_values=["Linux"])
-    provisioningState: str = OutputField(example_values=["Succeeded"])
+    provisioningState: str = OutputField(
+        column_name="Provisioning State", example_values=["Succeeded"]
+    )
     timeCreated: str = OutputField(example_values=["2019-01-17T20:55:06.9032116+00:00"])
 
 
@@ -72,14 +70,16 @@ class SkuOutput(PermissiveActionOutput):
 
 
 class ListSnapshotsOutput(PermissiveActionOutput):
+    name: str = OutputField(
+        column_name="Snapshot Name",
+        cef_types=["vm management tag name"],
+        example_values=["mySnapshot1"],
+    )
+    location: str = OutputField(column_name="Location", example_values=["westus"])
     id: str = OutputField(
         example_values=[
             "/subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Compute/snapshots/mySnapshot1"
         ]
-    )
-    location: str = OutputField(example_values=["westus"])
-    name: str = OutputField(
-        cef_types=["vm management tag name"], example_values=["mySnapshot1"]
     )
     properties: PropertiesOutput
     sku: SkuOutput
@@ -87,14 +87,8 @@ class ListSnapshotsOutput(PermissiveActionOutput):
     type: str = OutputField(example_values=["Microsoft.Compute/snapshots"])
 
 
-class ListSnapshotsSummary(SubscriptionSummary):
+class ListSnapshotsSummary(SubscriptionTableSummary):
     num_snapshots: int
-
-
-def display_list_snapshots(_action: str, all_app_runs: AppRuns, context: dict) -> str:
-    return render_action_results(
-        "microsoftazurecompute_list_snapshots.html", all_app_runs, context
-    )
 
 
 @app.action(
@@ -102,7 +96,7 @@ def display_list_snapshots(_action: str, all_app_runs: AppRuns, context: dict) -
     action_type="investigate",
     read_only=True,
     summary_type=ListSnapshotsSummary,
-    view_handler=display_list_snapshots,
+    render_as="table",
 )
 @with_view_subscription
 def list_snapshots(

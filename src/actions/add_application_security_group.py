@@ -23,12 +23,7 @@ from ..helper import (
     validate_arm_path_value,
 )
 from ..consts import VM_SECURITY_GROUP_ENDPOINT
-from ..views import (
-    AppRuns,
-    SubscriptionSummary,
-    render_action_results,
-    with_view_subscription,
-)
+from ..views import SubscriptionTableSummary, with_view_subscription
 
 
 class AddApplicationGroupParams(Params):
@@ -83,19 +78,24 @@ class AddApplicationGroupParams(Params):
 
 
 class PropertiesOutput(PermissiveActionOutput):
-    provisioningState: str = OutputField(example_values=["Succeeded"])
+    provisioningState: str = OutputField(
+        column_name="Provisioning State", example_values=["Succeeded"]
+    )
 
 
 class AddApplicationGroupOutput(PermissiveActionOutput):
+    name: str = OutputField(
+        column_name="Security Group Name",
+        cef_types=["vm management group name"],
+        example_values=["example_name"],
+    )
+    location: str = OutputField(column_name="Location", example_values=["westus"])
     etag: str = OutputField(example_values=['W/"b6eab29d-32f4-48d2-80e1-06f8dfb3616a"'])
     id: str = OutputField(
+        column_name="Resource ID",
         example_values=[
             "/subscriptions/a81fccf8-0405-43ae-990c-ab1389e40c6d/resourceGroups/myResourceGroup1/providers/Microsoft.Network/applicationSecurityGroups/test_group"
-        ]
-    )
-    location: str = OutputField(example_values=["westus"])
-    name: str = OutputField(
-        cef_types=["vm management group name"], example_values=["example_name"]
+        ],
     )
     properties: PropertiesOutput
     tags: ResourceTagsOutput | None = None
@@ -104,18 +104,8 @@ class AddApplicationGroupOutput(PermissiveActionOutput):
     )
 
 
-class AddApplicationSecurityGroupSummary(SubscriptionSummary):
+class AddApplicationSecurityGroupSummary(SubscriptionTableSummary):
     status: str
-
-
-def display_add_application_security_group(
-    _action: str, all_app_runs: AppRuns, context: dict
-) -> str:
-    return render_action_results(
-        "microsoftazurecompute_add_application_security_group.html",
-        all_app_runs,
-        context,
-    )
 
 
 @app.action(
@@ -124,7 +114,7 @@ def display_add_application_security_group(
     read_only=False,
     name="add application group",
     summary_type=AddApplicationSecurityGroupSummary,
-    view_handler=display_add_application_security_group,
+    render_as="table",
 )
 @with_view_subscription
 def add_application_security_group(
