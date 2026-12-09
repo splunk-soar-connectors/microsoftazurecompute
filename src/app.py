@@ -109,7 +109,9 @@ def test_connectivity(soar: SOARClient, asset: Asset) -> None:
                 f"Waiting for authorization... ({iteration})"
             )
         )
-        # SDK 8.1.1 overwrites the new token when clearing the authorization session.
+        # TODO: Remove this workaround once the SDK saves the exchanged token and
+        # clears the authorization session in a single state update.
+        # SDK 8.1.1 overwrites the new token during session cleanup.
         flow.client._store_token(token)
 
     get_access_token(asset, force_renew=is_client_credentials(asset))
