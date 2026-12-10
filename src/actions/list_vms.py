@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     failed_collection_result,
@@ -192,13 +192,6 @@ def display_list_vms(_action: str, all_app_runs: AppRuns, context: dict) -> str:
     )
 
 
-@app.action(
-    description="Get the list of registered VMs",
-    action_type="investigate",
-    read_only=True,
-    summary_type=ListVmsSummary,
-    view_handler=display_list_vms,
-)
 @with_view_subscription
 def list_vms(
     params: ListVmsParams, soar: SOARClient, asset: Asset

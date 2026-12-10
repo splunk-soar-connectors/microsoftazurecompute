@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import failed_collection_result, make_azure_collection_request
 from ..consts import VM_LIST_TAGS_ENDPOINT
 from ..views import (
@@ -70,13 +70,6 @@ def display_list_tags(_action: str, all_app_runs: AppRuns, context: dict) -> str
     )
 
 
-@app.action(
-    description="Get the names and values of all resource tags that are defined in the subscription",
-    action_type="investigate",
-    read_only=True,
-    summary_type=ListTagsSummary,
-    view_handler=display_list_tags,
-)
 @with_view_subscription
 def list_tags(
     params: ListTagsParams, soar: SOARClient, asset: Asset

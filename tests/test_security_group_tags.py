@@ -31,7 +31,7 @@ from src.app import app
 def action_case(request):
     name, params_name = request.param
     module = import_module(f"src.actions.{name}")
-    return module, getattr(module, name), getattr(module, params_name)
+    return module, app.get_actions()[name], getattr(module, params_name)
 
 
 @pytest.mark.parametrize(

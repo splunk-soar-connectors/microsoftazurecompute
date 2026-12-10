@@ -15,12 +15,13 @@ import time
 
 from soar_sdk.abstract import SOARClient
 from soar_sdk.app import App
-from soar_sdk.asset import AssetField, BaseAsset, FieldCategory
 from soar_sdk.auth import create_oauth_callback_handler
 from soar_sdk.exceptions import ActionFailure
 from soar_sdk.logging import getLogger
 from soar_sdk.webhooks.models import WebhookRequest, WebhookResponse
 
+from .actions import register_actions
+from .asset import Asset
 from .auth import (
     build_admin_consent_url,
     create_admin_consent_state,
@@ -34,32 +35,6 @@ from .consts import VM_LIST_VMS_ALL_ENDPOINT
 from .helper import make_azure_request
 
 logger = getLogger()
-
-
-class Asset(BaseAsset):
-    subscription_id: str = AssetField(
-        description="Subscription ID", category=FieldCategory.CONNECTIVITY
-    )
-    tenant_id: str = AssetField(
-        description="Tenant ID", category=FieldCategory.CONNECTIVITY
-    )
-    client_id: str = AssetField(
-        description="Application (client) ID assigned to your Azure Compute app",
-        category=FieldCategory.CONNECTIVITY,
-    )
-    client_secret: str = AssetField(
-        description="Client Secret", sensitive=True, category=FieldCategory.CONNECTIVITY
-    )
-    admin_access: bool = AssetField(
-        description="Admin Access Required",
-        default=True,
-        category=FieldCategory.CONNECTIVITY,
-    )
-    admin_consent: bool = AssetField(
-        description="Admin consent already provided",
-        default=True,
-        category=FieldCategory.CONNECTIVITY,
-    )
 
 
 app = App(
@@ -147,4 +122,4 @@ def oauth_callback(request: WebhookRequest[Asset]) -> WebhookResponse:
     return handler(request)
 
 
-from . import actions  # noqa: F401
+register_actions(app)

@@ -236,6 +236,7 @@ def test_real_action_failure_contains_params_summary_and_recovery_data(
 ):
     module = import_module("src.actions.run_command")
     send = execute(monkeypatch, [accepted(**{"Retry-After": str(timeout)})])
+    action = app.get_actions()["run_command"]
     results = []
     monkeypatch.setattr(
         app, "actions_manager", SimpleNamespace(add_result=results.append)
@@ -248,7 +249,7 @@ def test_real_action_failure_contains_params_summary_and_recovery_data(
         **wait_options,
     )
     soar = SimpleNamespace(get_message=lambda: "", get_summary=lambda: None)
-    assert module.run_command(params, soar=soar, asset=ASSET) is False
+    assert action(params, soar=soar, asset=ASSET) is False
     result = results[0]
     assert result.get_param() == params.model_dump(by_alias=True)
     assert (
@@ -282,7 +283,7 @@ def test_longer_command_wait_returns_on_completion(monkeypatch, clock):
         wait_timeout_seconds=180,
     )
 
-    output = module.run_command.__wrapped__(params, soar=Mock(), asset=ASSET)
+    output = module.run_command(params, soar=Mock(), asset=ASSET)
 
     assert output.model_dump()["results"] == payload
     assert output.results_url == RESULT
@@ -301,7 +302,7 @@ def test_command_rejects_nonpositive_wait_before_submission(monkeypatch, timeout
         wait_timeout_seconds=timeout,
     )
 
-    status, message, failed_params = module.run_command.__wrapped__(
+    status, message, failed_params = module.run_command(
         params, soar=Mock(), asset=ASSET
     )
 
@@ -356,6 +357,7 @@ def test_actual_action_retains_failure_outcome(monkeypatch, clock, stage):
         "result_fetch": [accepted(), response(payload={"status": "Succeeded"}), denial],
     }
     execute(monkeypatch, sequences[stage])
+    action = app.get_actions()["run_command"]
     results = []
     monkeypatch.setattr(
         app, "actions_manager", SimpleNamespace(add_result=results.append)
@@ -364,7 +366,7 @@ def test_actual_action_retains_failure_outcome(monkeypatch, clock, stage):
         resource_group_name="rg", vm_name="vm", command_id="cmd", subscription_id="sub"
     )
     soar = SimpleNamespace(get_message=lambda: "", get_summary=lambda: None)
-    assert module.run_command(params, soar=soar, asset=ASSET) is False
+    assert action(params, soar=soar, asset=ASSET) is False
     result = results[0]
     assert result.get_param() == params.model_dump(by_alias=True)
     assert result.get_data()[0]["results_url"] == RESULT

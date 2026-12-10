@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     failed_collection_result,
@@ -91,13 +91,6 @@ class ListSnapshotsSummary(SubscriptionTableSummary):
     num_snapshots: int
 
 
-@app.action(
-    description="Get the list of snapshots under the subscription",
-    action_type="investigate",
-    read_only=True,
-    summary_type=ListSnapshotsSummary,
-    render_as="table",
-)
 @with_view_subscription
 def list_snapshots(
     params: ListSnapshotsParams, soar: SOARClient, asset: Asset

@@ -18,7 +18,7 @@ from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionO
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import make_azure_request, validate_arm_path_value
 from ..consts import VM_CHECK_IP_AVAIL
 
@@ -60,26 +60,16 @@ class GetIpAvailabilitySummary(ActionOutput):
     available: bool
 
 
-@app.action(
-    description="Check if a private IP address is available for use",
-    action_type="investigate",
-    read_only=True,
-    name="get ip availability",
-    summary_type=GetIpAvailabilitySummary,
-    render_as="table",
-)
 @preserve_failure_params
 def check_address_availability(
     params: GetIpAvailabilityParams, soar: SOARClient, asset: Asset
 ) -> list[GetIpAvailabilityOutput]:
     try:
         ipaddress.ip_address(params.ip_address)
-    except ValueError:
-        return (
-            False,
-            "Please provide a valid IPv4 or IPv6 address in ip_address",
-            params.model_dump(by_alias=True),
-        )
+    except ValueError as exc:
+        raise ValueError(
+            "Please provide a valid IPv4 or IPv6 address in ip_address"
+        ) from exc
 
     group = validate_arm_path_value(params.resource_group_name, "resource_group_name")
     vnet = validate_arm_path_value(params.virtual_network_name, "virtual_network_name")

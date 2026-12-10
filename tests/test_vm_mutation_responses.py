@@ -64,7 +64,7 @@ def test_vm_mutation_outputs_preserve_response_fields(
     )
     asset = SimpleNamespace(subscription_id="sub")
 
-    result = getattr(action_module, action_name).__wrapped__(params, soar, asset)
+    result = getattr(action_module, action_name)(params, soar, asset)
 
     output = result.model_dump()
     assert output["resource_group_name"] == "rg"

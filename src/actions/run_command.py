@@ -16,7 +16,7 @@ from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionO
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..command_output import CommandResponseOutput
 from ..consts import DEFAULT_RUN_COMMAND_WAIT_SECONDS, VM_RUN_COMMAND_ENDPOINT
 from ..helper import (
@@ -81,15 +81,6 @@ class RunCommandSummary(ActionOutput):
     status: str = OutputField(example_values=["Successfully executed command"])
 
 
-@app.action(
-    description="Run a command on the virtual machine",
-    action_type="generic",
-    read_only=False,
-    verbose="Run a command or a script in an Azure Windows or Linux VM. Refer to <a href='https://learn.microsoft.com/en-us/rest/api/compute/virtual-machines/run-command?tabs=HTTP' target='_blank'>API Docs</a> for more information.",
-    summary_type=RunCommandSummary,
-    render_as="table",
-    output_class=RunCommandOutput,
-)
 @preserve_failure_params
 def run_command(
     params: RunCommandParams, soar: SOARClient, asset: Asset

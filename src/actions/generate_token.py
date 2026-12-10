@@ -16,7 +16,7 @@ from soar_sdk.action_results import ActionOutput
 from soar_sdk.params import Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..auth import get_access_token
 
 
@@ -24,14 +24,6 @@ class GenerateTokenOutput(ActionOutput):
     pass
 
 
-@app.action(
-    description="Generates a token",
-    action_type="generic",
-    read_only=False,
-    render_as="table",
-    output_class=GenerateTokenOutput,
-    verbose="This action generated a new token whenever any action fails because of an invalid or expired token.",
-)
 @preserve_failure_params
 def generate_token(
     params: Params, soar: SOARClient, asset: Asset

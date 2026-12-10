@@ -17,7 +17,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import (
     format_vm_action_endpoint,
     failed_table_result,
@@ -66,15 +66,6 @@ class StartVmOutput(PermissiveActionOutput):
     vm_name: str = OutputField(column_name="VM Name")
 
 
-@app.action(
-    description="Start a stopped or suspended VM",
-    verbose="By default returns after Azure accepts the request. Enable wait_for_completion to confirm the Azure operation finishes, within wait_timeout_seconds (default 300). This does not check SSH/RDP or application readiness. A failed wait retains operation_url and operation_status; the VM may still start, so inspect the operation before retrying.",
-    action_type="correct",
-    read_only=False,
-    summary_type=StartVmSummary,
-    render_as="table",
-    output_class=StartVmOutput,
-)
 @preserve_failure_params
 def start_vm(params: StartVmParams, soar: SOARClient, asset: Asset) -> StartVmOutput:
     try:

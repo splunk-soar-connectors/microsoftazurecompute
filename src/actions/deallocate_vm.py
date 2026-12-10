@@ -17,7 +17,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import (
     format_vm_action_endpoint,
     failed_table_result,
@@ -52,14 +52,6 @@ class DeallocateVmOutput(PermissiveActionOutput):
     vm_name: str = OutputField(column_name="VM Name")
 
 
-@app.action(
-    description="Shut down the virtual machine and release the compute resources. You are not billed for the compute resource that this virtual machine uses",
-    action_type="contain",
-    read_only=False,
-    summary_type=DeallocateVmSummary,
-    render_as="table",
-    output_class=DeallocateVmOutput,
-)
 @preserve_failure_params
 def deallocate_vm(
     params: DeallocateVmParams, soar: SOARClient, asset: Asset

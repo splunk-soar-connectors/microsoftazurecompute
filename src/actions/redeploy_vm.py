@@ -17,7 +17,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import (
     failed_table_result,
     make_azure_request,
@@ -52,14 +52,6 @@ class RedeployVmOutput(PermissiveActionOutput):
     vm_name: str = OutputField(column_name="VM Name")
 
 
-@app.action(
-    description="Redeploy a virtual machine",
-    action_type="generic",
-    read_only=False,
-    summary_type=RedeployVmSummary,
-    render_as="table",
-    output_class=RedeployVmOutput,
-)
 @preserve_failure_params
 def redeploy_vm(
     params: RedeployVmParams, soar: SOARClient, asset: Asset

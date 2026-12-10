@@ -17,7 +17,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import (
     failed_table_result,
     make_azure_request,
@@ -52,14 +52,6 @@ class GeneralizeVmOutput(PermissiveActionOutput):
     vm_name: str = OutputField(column_name="VM Name")
 
 
-@app.action(
-    description="Set the state of the virtual machine to be generalized",
-    action_type="generic",
-    read_only=False,
-    summary_type=GeneralizeVmSummary,
-    render_as="table",
-    output_class=GeneralizeVmOutput,
-)
 @preserve_failure_params
 def generalize_vm(
     params: GeneralizeVmParams, soar: SOARClient, asset: Asset

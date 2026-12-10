@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import make_azure_request, validate_arm_path_value
 from ..consts import VM_SNAPSHOT_VM_ENDPOINT
@@ -126,14 +126,6 @@ class SnapshotVmSummary(SubscriptionTableSummary):
     provisioning_state: str
 
 
-@app.action(
-    description="Take a snapshot of the VM",
-    action_type="generic",
-    read_only=False,
-    verbose="While creating a snapshot using the COPY option, 'source_resource_id' parameter is required and while using the IMPORT option, 'source_uri' parameter is required. For the 'source_uri' parameter, the uri value should be valid page blob uri path. For more information refer to <a href='https://docs.microsoft.com/en-us/rest/api/compute/snapshots/create-or-update' target='_blank'>API Docs</a>.",
-    summary_type=SnapshotVmSummary,
-    render_as="table",
-)
 @with_view_subscription
 def snapshot_vm(
     params: SnapshotVmParams, soar: SOARClient, asset: Asset

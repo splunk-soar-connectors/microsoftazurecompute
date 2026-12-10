@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import make_azure_request, validate_arm_path_value
 from ..consts import VM_GET_SYSTEM_INFO_ENDPOINT
@@ -132,23 +132,23 @@ class StorageprofileOutput(PermissiveActionOutput):
     osDisk: OsdiskOutput
 
 
-class ExtensionPropertiesOutput(PermissiveActionOutput):
-    autoUpgradeMinorVersion: bool
-    provisioningState: str = OutputField(example_values=["Updating"])
-    publisher: str = OutputField(
-        example_values=["Microsoft.EnterpriseCloud.Monitoring"]
-    )
-    settings: "SettingsOutput"
-    type: str = OutputField(example_values=["OmsAgentForLinux"])
-    typeHandlerVersion: str = OutputField(example_values=["1.4"])
-
-
 class SettingsOutput(PermissiveActionOutput):
     azureResourceId: str
     stopOnMultipleConnections: str = OutputField(example_values=["true"])
     workspaceId: str = OutputField(
         example_values=["4a6116d3-9349-40bb-8b06-ac937da327b6"]
     )
+
+
+class ExtensionPropertiesOutput(PermissiveActionOutput):
+    autoUpgradeMinorVersion: bool
+    provisioningState: str = OutputField(example_values=["Updating"])
+    publisher: str = OutputField(
+        example_values=["Microsoft.EnterpriseCloud.Monitoring"]
+    )
+    settings: SettingsOutput
+    type: str = OutputField(example_values=["OmsAgentForLinux"])
+    typeHandlerVersion: str = OutputField(example_values=["1.4"])
 
 
 class PropertiesOutput(PermissiveActionOutput):
@@ -191,23 +191,12 @@ class GetSystemInfoOutput(PermissiveActionOutput):
     type: str = OutputField(example_values=["Microsoft.Compute/virtualMachines"])
 
 
-ExtensionPropertiesOutput.model_rebuild()
-PropertiesOutput.model_rebuild()
-
-
 def display_get_system_info(_action: str, all_app_runs: AppRuns, context: dict) -> str:
     return render_action_results(
         "microsoftazurecompute_get_system_info.html", all_app_runs, context
     )
 
 
-@app.action(
-    description="Get information about a VM",
-    action_type="investigate",
-    read_only=True,
-    summary_type=SubscriptionSummary,
-    view_handler=display_get_system_info,
-)
 @with_view_subscription
 def get_system_info(
     params: GetSystemInfoParams, soar: SOARClient, asset: Asset

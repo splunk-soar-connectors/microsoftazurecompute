@@ -20,7 +20,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..command_output import CommandResponseOutput
 from ..helper import (
     make_absolute_request,
@@ -63,15 +63,6 @@ class GetResultsSummary(ActionOutput):
     )
 
 
-@app.action(
-    description="Fetch the results of a previously executed run_command action",
-    action_type="investigate",
-    verbose="Commands in Azure can take up to 90 minutes to execute. This allows you to retrieve results of previously executed actions. Refer to <a href='https://docs.microsoft.com/en-us/azure/virtual-machines/windows/run-command' target='_blank'>API Docs</a> for more information.",
-    summary_type=GetResultsSummary,
-    read_only=True,
-    render_as="table",
-    output_class=GetResultsOutput,
-)
 @preserve_failure_params
 def get_results(
     params: GetResultsParams, soar: SOARClient, asset: Asset

@@ -58,7 +58,7 @@ def test_action_output_and_schema_match_vendor_response(monkeypatch, response, a
     soar = SimpleNamespace(
         set_summary=lambda value: None, set_message=lambda value: None
     )
-    result = getattr(module, action).__wrapped__(
+    result = getattr(module, action)(
         params, soar, SimpleNamespace(subscription_id="sub")
     )
     expected = (

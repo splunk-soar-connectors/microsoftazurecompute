@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     failed_collection_result,
@@ -54,17 +54,6 @@ class IpconfigurationsOutput(PermissiveActionOutput):
     )
 
 
-class PropertiesOutput(PermissiveActionOutput):
-    addressSpace: AddressspaceOutput
-    enableDdosProtection: bool
-    enableVmProtection: bool
-    provisioningState: str = OutputField(example_values=["Succeeded"])
-    resourceGuid: str = OutputField(
-        example_values=["1b6e07c0-a869-4a24-abfe-e93390cd0095"]
-    )
-    subnets: list["SubnetsOutput"]
-
-
 class SubnetPropertiesOutput(PermissiveActionOutput):
     addressPrefix: str = OutputField(example_values=["10.1.0.0/24"])
     ipConfigurations: list[IpconfigurationsOutput]
@@ -85,6 +74,17 @@ class SubnetsOutput(PermissiveActionOutput):
     )
 
 
+class PropertiesOutput(PermissiveActionOutput):
+    addressSpace: AddressspaceOutput
+    enableDdosProtection: bool
+    enableVmProtection: bool
+    provisioningState: str = OutputField(example_values=["Succeeded"])
+    resourceGuid: str = OutputField(
+        example_values=["1b6e07c0-a869-4a24-abfe-e93390cd0095"]
+    )
+    subnets: list[SubnetsOutput]
+
+
 class ListVirtualNetworksOutput(PermissiveActionOutput):
     etag: str = OutputField(example_values=['W/"afd6a89a-57fd-4eb4-bcbf-49ee9d377fc5"'])
     id: str = OutputField(
@@ -102,9 +102,6 @@ class ListVirtualNetworksOutput(PermissiveActionOutput):
     type: str = OutputField(example_values=["Microsoft.Network/virtualNetworks"])
 
 
-PropertiesOutput.model_rebuild()
-
-
 class ListVirtualNetworksSummary(SubscriptionSummary):
     num_virtual_networks: int
 
@@ -117,13 +114,6 @@ def display_list_virtual_networks(
     )
 
 
-@app.action(
-    description="Get the list of virtual networks",
-    action_type="investigate",
-    read_only=True,
-    summary_type=ListVirtualNetworksSummary,
-    view_handler=display_list_virtual_networks,
-)
 @with_view_subscription
 def list_virtual_networks(
     params: ListVirtualNetworksParams, soar: SOARClient, asset: Asset

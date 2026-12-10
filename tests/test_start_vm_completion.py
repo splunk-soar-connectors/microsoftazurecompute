@@ -13,7 +13,6 @@
 # limitations under the License.
 """Check opt-in start completion using the actual SDK action adapter."""
 
-from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -41,7 +40,7 @@ def accepted(headers=None):
 
 @pytest.fixture
 def run_action(monkeypatch):
-    module = import_module("src.actions.start_vm")
+    action = app.get_actions()["start_vm"]
     state = SimpleNamespace(now=0.0, sleeps=[], results=[], summary=None, message="")
 
     def sleep(delay):
@@ -63,10 +62,10 @@ def run_action(monkeypatch):
     def run(responses, **params):
         state.send = Mock(side_effect=responses)
         monkeypatch.setattr(helper, "_send_request", state.send)
-        state.params = module.StartVmParams(
+        state.params = action.params_class(
             resource_group_name="rg", vm_name="vm", subscription_id="override", **params
         )
-        state.status = module.start_vm(
+        state.status = action(
             state.params, soar=soar, asset=SimpleNamespace(subscription_id="asset-sub")
         )
         return state

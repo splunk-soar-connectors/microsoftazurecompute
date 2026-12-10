@@ -22,6 +22,7 @@ from soar_sdk.shims.phantom.action_result import ActionResult as PlatformActionR
 from soar_sdk.views.template_renderer import get_template_renderer
 
 from .action_errors import preserve_failure_params
+from .helper import is_safe_arm_path_value, resolve_subscription
 
 type AppRuns = list[tuple[dict, list[PlatformActionResult]]]
 
@@ -45,10 +46,14 @@ def with_view_subscription(function: Callable) -> Callable:
     @wraps(function)
     def wrapped(params, soar, asset):
         result = handle_action(params, soar, asset)
-        subscription_id = params.subscription_id or asset.subscription_id
-
         if isinstance(result, tuple):
             result = ActionResult(*result)
+
+        try:
+            subscription_id = resolve_subscription(asset, params.subscription_id)
+        except ValueError:
+            return result
+
         if isinstance(result, ActionResult):
             result.set_summary(
                 {**result.get_summary(), "subscription_id": subscription_id}
@@ -64,13 +69,18 @@ def with_view_subscription(function: Callable) -> Callable:
 
 
 def _subscription_from_resource_ids(data: list[dict]) -> str | None:
-    """Read the subscription from older results that lacked the summary field."""
+    """Infer the subscription for older results when the resource IDs agree."""
+    subscriptions = {}
     for row in data:
         resource_id = row.get("id")
         if isinstance(resource_id, str) and (
             match := _ARM_SUBSCRIPTION.match(resource_id)
         ):
-            return match[1]
+            subscription_id = match[1]
+            if is_safe_arm_path_value(subscription_id):
+                subscriptions.setdefault(subscription_id.casefold(), subscription_id)
+    if len(subscriptions) == 1:
+        return next(iter(subscriptions.values()))
     return None
 
 
@@ -82,12 +92,22 @@ def render_action_results(template: str, all_app_runs: AppRuns, context: dict) -
             data = result.get_data()
             params = result.get_param() or {}
             summary = result.get_summary() or {}
+            subscription_id = next(
+                (
+                    value
+                    for value in (
+                        summary.get("subscription_id"),
+                        params.get("subscription_id"),
+                    )
+                    if is_safe_arm_path_value(value)
+                ),
+                None,
+            )
             results.append(
                 {
                     "data": data,
                     "param": params,
-                    "subscription_id": summary.get("subscription_id")
-                    or params.get("subscription_id")
+                    "subscription_id": subscription_id
                     or _subscription_from_resource_ids(data),
                     "failure_message": result.get_message()
                     if not result.get_status()

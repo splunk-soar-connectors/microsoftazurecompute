@@ -23,7 +23,7 @@ from soar_sdk.exceptions import ActionFailure
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..consts import VM_CREATE_TAG_ENDPOINT, VM_CREATE_TAG_VALUE_PART
 from ..helper import make_azure_request, validate_arm_path_value
 
@@ -69,14 +69,6 @@ class CreateTagSummary(ActionOutput):
     status: str = OutputField(example_values=["Successfully created tag"])
 
 
-@app.action(
-    description="Create or update a tag",
-    action_type="generic",
-    read_only=False,
-    summary_type=CreateTagSummary,
-    render_as="table",
-    output_class=CreateTagOutput,
-)
 @preserve_failure_params
 def create_tag(
     params: CreateTagParams, soar: SOARClient, asset: Asset

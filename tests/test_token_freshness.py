@@ -28,9 +28,7 @@ def test_generate_token_forces_fresh_token(monkeypatch):
     )
     soar = SimpleNamespace(set_message=lambda message: None)
 
-    output = action_module.generate_token.__wrapped__(
-        SimpleNamespace(), soar, SimpleNamespace()
-    )
+    output = action_module.generate_token(SimpleNamespace(), soar, SimpleNamespace())
 
     assert calls == [True]
     assert output.model_dump() == {}

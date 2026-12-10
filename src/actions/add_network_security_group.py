@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     make_azure_request,
@@ -94,14 +94,6 @@ class AddNetworkGroupParams(Params):
     )
 
 
-class PropertiesOutput(PermissiveActionOutput):
-    defaultSecurityRules: list["DefaultsecurityrulesOutput"]
-    provisioningState: str = OutputField(example_values=["Succeeded", "Updating"])
-    resourceGuid: str = OutputField(
-        example_values=["0214f54b-2274-470c-b87a-85578d05b942"]
-    )
-
-
 class DefaultSecurityRulePropertiesOutput(PermissiveActionOutput):
     access: str = OutputField(example_values=["Allow"])
     description: str = OutputField(
@@ -130,9 +122,17 @@ class DefaultsecurityrulesOutput(PermissiveActionOutput):
         ]
     )
     name: str = OutputField(example_values=["AllowVnetInBound"])
-    properties: "DefaultSecurityRulePropertiesOutput"
+    properties: DefaultSecurityRulePropertiesOutput
     type: str = OutputField(
         example_values=["Microsoft.Network/networkSecurityGroups/defaultSecurityRules"]
+    )
+
+
+class PropertiesOutput(PermissiveActionOutput):
+    defaultSecurityRules: list[DefaultsecurityrulesOutput]
+    provisioningState: str = OutputField(example_values=["Succeeded", "Updating"])
+    resourceGuid: str = OutputField(
+        example_values=["0214f54b-2274-470c-b87a-85578d05b942"]
     )
 
 
@@ -150,12 +150,9 @@ class AddNetworkGroupOutput(PermissiveActionOutput):
     )
     location: str = OutputField(example_values=["westus2"])
     name: str = OutputField(example_values=["netwGroup1"])
-    properties: "PropertiesOutput"
+    properties: PropertiesOutput
     tags: ResourceTagsOutput | None = None
     type: str = OutputField(example_values=["Microsoft.Network/networkSecurityGroups"])
-
-
-PropertiesOutput.model_rebuild()
 
 
 class AddNetworkSecurityGroupSummary(SubscriptionSummary):
@@ -170,15 +167,6 @@ def display_add_network_security_group(
     )
 
 
-@app.action(
-    description="Add a network security group in a resource group",
-    action_type="generic",
-    read_only=False,
-    verbose="The 'security_rules' parameter accept JSON format value. For non-JSON values, the parameter values will be ignored. Refer to <a href='https://docs.microsoft.com/en-us/rest/api/virtualnetwork/networksecuritygroups/createorupdate' target='_blank'>API Docs</a> for more information on adding a network security group.",
-    name="add network group",
-    summary_type=AddNetworkSecurityGroupSummary,
-    view_handler=display_add_network_security_group,
-)
 @with_view_subscription
 def add_network_security_group(
     params: AddNetworkGroupParams, soar: SOARClient, asset: Asset

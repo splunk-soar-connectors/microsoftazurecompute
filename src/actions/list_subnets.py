@@ -16,7 +16,7 @@ from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionO
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..helper import (
     failed_collection_result,
     make_azure_collection_request,
@@ -79,13 +79,6 @@ class ListSubnetsSummary(ActionOutput):
     num_subnets: int = OutputField(example_values=[4])
 
 
-@app.action(
-    description="Get the list of subnets",
-    action_type="investigate",
-    read_only=True,
-    summary_type=ListSubnetsSummary,
-    render_as="table",
-)
 @preserve_failure_params
 def list_subnets(
     params: ListSubnetsParams, soar: SOARClient, asset: Asset

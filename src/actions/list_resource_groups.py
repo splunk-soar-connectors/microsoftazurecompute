@@ -16,7 +16,7 @@ from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionO
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import failed_collection_result, make_azure_collection_request
 from ..consts import VM_RESOURCE_GROUP_ENDPOINT
@@ -55,13 +55,6 @@ class ListResourceGroupsSummary(ActionOutput):
     num_resource_groups: int = OutputField(example_values=[4])
 
 
-@app.action(
-    description="Get the list of resource groups for the subscription",
-    action_type="investigate",
-    read_only=True,
-    summary_type=ListResourceGroupsSummary,
-    render_as="table",
-)
 @preserve_failure_params
 def list_resource_groups(
     params: ListResourceGroupsParams, soar: SOARClient, asset: Asset

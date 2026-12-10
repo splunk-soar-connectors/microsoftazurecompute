@@ -15,7 +15,7 @@ from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import OutputField, PermissiveActionOutput
 from soar_sdk.params import Param, Params
 
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from ..helper import (
     make_azure_request,
@@ -108,14 +108,6 @@ class AddApplicationSecurityGroupSummary(SubscriptionTableSummary):
     status: str
 
 
-@app.action(
-    description="Add an application security groups in a resource group",
-    action_type="generic",
-    read_only=False,
-    name="add application group",
-    summary_type=AddApplicationSecurityGroupSummary,
-    render_as="table",
-)
 @with_view_subscription
 def add_application_security_group(
     params: AddApplicationGroupParams, soar: SOARClient, asset: Asset

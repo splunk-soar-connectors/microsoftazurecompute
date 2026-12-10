@@ -44,7 +44,7 @@ def test_valid_address_is_sent_as_query_data(monkeypatch, address):
     )
     summaries = []
 
-    result = action_module.check_address_availability.__wrapped__(
+    result = action_module.check_address_availability(
         params, SimpleNamespace(set_summary=summaries.append), object()
     )
 
@@ -78,6 +78,7 @@ def test_invalid_address_fails_with_parameters_before_request(monkeypatch, addre
         pytest.fail("Invalid addresses must not reach Azure")
 
     monkeypatch.setattr(action_module, "make_azure_request", unexpected_request)
+    action = app.get_actions()["check_address_availability"]
     results = []
     monkeypatch.setattr(
         app, "actions_manager", SimpleNamespace(add_result=results.append)
@@ -90,10 +91,12 @@ def test_invalid_address_fails_with_parameters_before_request(monkeypatch, addre
     )
     soar = SimpleNamespace(get_message=lambda: "", get_summary=lambda: None)
 
-    status = action_module.check_address_availability(params, soar=soar, asset=object())
+    status = action(params, soar=soar, asset=object())
 
     assert status is False
     assert len(results) == 1
     assert results[0].get_param() == params.model_dump(by_alias=True)
-    assert "IPv4 or IPv6" in results[0].get_message()
-    assert "Traceback" not in results[0].get_message()
+    assert (
+        results[0].get_message()
+        == "Please provide a valid IPv4 or IPv6 address in ip_address"
+    )

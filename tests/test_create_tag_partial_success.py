@@ -49,7 +49,7 @@ def test_create_tag_preserves_created_name_when_value_retry_fails(
     )
     asset = SimpleNamespace(subscription_id="sub")
 
-    result = action_module.create_tag.__wrapped__(params, soar, asset)
+    result = action_module.create_tag(params, soar, asset)
 
     assert isinstance(result, ActionResult)
     assert result.get_status() is False
@@ -90,7 +90,7 @@ def test_create_tag_value_preserves_both_responses_when_name_is_created(
     monkeypatch.setattr(action_module, "make_azure_request", request)
     params = action_module.CreateTagParams(tag_name="team", tag_value="infra")
 
-    result = action_module.create_tag.__wrapped__(params, Mock(), Mock())
+    result = action_module.create_tag(params, Mock(), Mock())
 
     expected = {**value_response, "tagName": "team"}
     if create_name:

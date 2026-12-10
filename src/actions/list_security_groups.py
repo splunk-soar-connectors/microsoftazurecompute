@@ -16,7 +16,7 @@ from soar_sdk.action_results import ActionOutput, OutputField, PermissiveActionO
 from soar_sdk.params import Param, Params
 
 from ..action_errors import preserve_failure_params
-from ..app import Asset, app
+from ..asset import Asset
 from ..resource_tags import ResourceTagsOutput
 from soar_sdk.exceptions import ActionFailure
 from ..helper import (
@@ -40,18 +40,6 @@ class ListSecurityGroupsParams(Params):
     subscription_id: str | None = Param(
         description="Subscription ID to overwrite asset configuration value"
     )
-
-
-class PropertiesOutput(PermissiveActionOutput):
-    defaultSecurityRules: list["DefaultsecurityrulesOutput"]
-    networkInterfaces: list["NetworkinterfacesOutput"]
-    provisioningState: str = OutputField(
-        column_name="Provisioning State", example_values=["Succeeded"]
-    )
-    resourceGuid: str = OutputField(
-        example_values=["93cab2f8-f56e-44f1-b804-886405bd362a"]
-    )
-    securityRules: list["SecurityrulesOutput"]
 
 
 class DefaultSecurityRulePropertiesOutput(PermissiveActionOutput):
@@ -88,7 +76,7 @@ class DefaultsecurityrulesOutput(PermissiveActionOutput):
         ]
     )
     name: str = OutputField(example_values=["AllowVnetInBound"])
-    properties: "DefaultSecurityRulePropertiesOutput"
+    properties: DefaultSecurityRulePropertiesOutput
     type: str = OutputField(
         example_values=["Microsoft.Network/networkSecurityGroups/defaultSecurityRules"]
     )
@@ -110,10 +98,22 @@ class SecurityrulesOutput(PermissiveActionOutput):
         ]
     )
     name: str = OutputField(example_values=["SSH"])
-    properties: "SecurityRulePropertiesOutput"
+    properties: SecurityRulePropertiesOutput
     type: str = OutputField(
         example_values=["Microsoft.Network/networkSecurityGroups/securityRules"]
     )
+
+
+class PropertiesOutput(PermissiveActionOutput):
+    defaultSecurityRules: list[DefaultsecurityrulesOutput]
+    networkInterfaces: list[NetworkinterfacesOutput]
+    provisioningState: str = OutputField(
+        column_name="Provisioning State", example_values=["Succeeded"]
+    )
+    resourceGuid: str = OutputField(
+        example_values=["93cab2f8-f56e-44f1-b804-886405bd362a"]
+    )
+    securityRules: list[SecurityrulesOutput]
 
 
 class ListSecurityGroupsOutput(PermissiveActionOutput):
@@ -125,7 +125,7 @@ class ListSecurityGroupsOutput(PermissiveActionOutput):
     )
     group_type: str = OutputField(column_name="Type")
     location: str = OutputField(column_name="Location", example_values=["westus"])
-    properties: "PropertiesOutput"
+    properties: PropertiesOutput
     id: str = OutputField(
         column_name="ID",
         example_values=[
@@ -139,21 +139,10 @@ class ListSecurityGroupsOutput(PermissiveActionOutput):
     )
 
 
-PropertiesOutput.model_rebuild()
-
-
 class ListSecurityGroupsSummary(ActionOutput):
     num_security_groups: int = OutputField(example_values=[4])
 
 
-@app.action(
-    description="Get the list of all security groups in a resource group",
-    action_type="investigate",
-    read_only=True,
-    verbose="API limitation: Network Security Group (classic) is not part of the response.",
-    summary_type=ListSecurityGroupsSummary,
-    render_as="table",
-)
 @preserve_failure_params
 def list_security_groups(
     params: ListSecurityGroupsParams, soar: SOARClient, asset: Asset

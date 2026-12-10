@@ -15,15 +15,16 @@
 import json
 import re
 from html.parser import HTMLParser
-from importlib import import_module
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import httpx2
 import pytest
 from soar_sdk.action_results import ActionResult
 from soar_sdk.exceptions import ActionFailure
 from soar_sdk.views.template_renderer import JinjaTemplateRenderer
+from src import helper
 from src.app import app
 
 
@@ -173,19 +174,23 @@ def test_view_keeps_rows_and_failures_inside_their_original_result_sections():
     older.add_data(
         {"name": "older-vm", "id": "/subscriptions/historical/resourceGroups/rg"}
     )
+    older.add_data({"id": "/subscriptions/HISTORICAL/resourceGroups/rg2"})
+    mixed = ActionResult(True, "", params)
+    mixed.add_data({"id": "/subscriptions/first/resourceGroups/rg"})
+    mixed.add_data({"id": "/subscriptions/second/resourceGroups/rg"})
     no_scope = ActionResult(True, "", params)
     render = app.get_actions()["list_vms"].meta.view_handler
 
     html = render(
         "list_vms",
-        [({}, [first, second, empty]), ({}, [older, no_scope])],
+        [({}, [first, second, empty]), ({}, [older, mixed, no_scope])],
         {"container": 42},
     )
 
     sections = re.findall(
         r'<section class="azure-compute-result">(.*?)</section>', html, re.DOTALL
     )
-    assert len(sections) == 5
+    assert len(sections) == 6
     assert "Subscription ID: shared-subscription" in sections[0]
     assert "first-page-vm" in sections[0]
     assert "second-page-vm" in sections[0]
@@ -199,24 +204,43 @@ def test_view_keeps_rows_and_failures_inside_their_original_result_sections():
     assert "Subscription ID: historical" in sections[3]
     assert "older-vm" in sections[3]
     assert "Subscription ID: Unavailable" in sections[4]
+    assert "Subscription ID: Unavailable" in sections[5]
+
+
+NEXT_PAGE = "https://management.azure.com/subscriptions/override/next"
 
 
 @pytest.mark.parametrize(
-    ("response", "override", "subscription", "success", "count"),
+    ("responses", "override", "subscription", "success", "count"),
     [
-        (([], None), None, "asset-subscription", True, 0),
-        (([{"name": "partial-vm"}], "Page failed"), "override", "override", False, 1),
-        (ActionFailure("First page failed"), "", "asset-subscription", False, None),
+        ([{"value": []}], None, "asset-subscription", True, 0),
+        (
+            [
+                {"value": [{"name": "partial-vm"}], "nextLink": NEXT_PAGE},
+                ActionFailure("Page failed"),
+            ],
+            "override",
+            "override",
+            False,
+            1,
+        ),
+        ([ActionFailure("First page failed")], "", "asset-subscription", False, None),
+        ([], "invalid/subscription", None, False, None),
     ],
 )
 def test_registered_view_action_records_effective_subscription(
-    monkeypatch, response, override, subscription, success, count
+    monkeypatch, responses, override, subscription, success, count
 ):
-    module = import_module("src.actions.list_vms")
     action = app.get_actions()["list_vms"]
-    monkeypatch.setattr(
-        module, "make_azure_collection_request", Mock(side_effect=[response])
+    request = Mock(
+        side_effect=[
+            httpx2.Response(200, json=response)
+            if isinstance(response, dict)
+            else response
+            for response in responses
+        ]
     )
+    monkeypatch.setattr(helper, "_send_request", request)
     results = []
     monkeypatch.setattr(
         app, "actions_manager", SimpleNamespace(add_result=results.append)
@@ -235,3 +259,14 @@ def test_registered_view_action_records_effective_subscription(
     assert result.get_param() == params.model_dump()
     assert result.get_summary().get("subscription_id") == subscription
     assert result.get_summary().get("num_vms") == count
+    expected_urls = []
+    if subscription:
+        expected_urls.append(
+            f"https://management.azure.com/subscriptions/{subscription}"
+            "/providers/Microsoft.Compute/virtualMachines?api-version=2018-06-01"
+        )
+    if len(responses) == 2:
+        expected_urls.append(NEXT_PAGE)
+    assert [call.args[1] for call in request.call_args_list] == expected_urls
+    html = action.meta.view_handler("list_vms", [({}, [result])], {"container": 42})
+    assert f"Subscription ID: {subscription or 'Unavailable'}" in html

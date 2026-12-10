@@ -110,6 +110,6 @@ def test_vm_action_failures_preserve_legacy_summary(
         vm_name="vm",
     )
 
-    result = action_function.__wrapped__(params, SimpleNamespace(), SimpleNamespace())
+    result = action_function(params, SimpleNamespace(), SimpleNamespace())
 
     assert result.get_summary()["status"] == expected_status
