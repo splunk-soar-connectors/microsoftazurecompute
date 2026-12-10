@@ -18,7 +18,7 @@ Azure failure/cancellation returns a failed action result with its error details
 
 ### Run command asynchronous outcomes
 
-`run command` no longer polls indefinitely or continues polling after Azure reports a terminal state. After Azure accepts a command, the app polls within a 60-second window. It respects positive `Retry-After` values in seconds, otherwise polling every three seconds, and limits each request's timeout to the remaining polling budget (up to 30 seconds). Network/transport overhead can add to elapsed time; this window does not cancel the Azure command.
+After Azure accepts a command, `run command` polls for up to 60 seconds by default. Set `wait_timeout_seconds` to a positive whole number of seconds to change the polling window. The action stops polling when Azure reports a terminal state. It uses a positive `Retry-After` value in seconds or polls every three seconds when Azure provides no valid interval. Each polling request uses the remaining budget, up to 30 seconds. Network and authentication overhead can add to elapsed time. Azure can continue running the command after a timeout.
 
 `Succeeded`: retrieve the results and retain the existing successful result fields and summary. `Failed` or `Canceled`: return a failed action result with Azure's error details. Polling timeout or status-retrieval error: return a failed result stating that completion is not confirmed. The command may still be running or may already have completed. Result-retrieval error after `Succeeded`: return failure stating that execution succeeded but its results could not be returned. This does not imply execution failed or was rolled back.
 
@@ -921,6 +921,7 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 **script** | optional | The script to be executed. When this value is given, the given script will override the default script of the command | string | |
 **script_parameters** | optional | The run command parameters | string | |
 **subscription_id** | optional | Subscription ID to overwrite asset configuration value | string | |
+**wait_timeout_seconds** | optional | Polling window in seconds after Azure accepts the command. Must be greater than zero | numeric | |
 
 #### Action Output
 
@@ -934,6 +935,7 @@ action_result.parameter.command_id | string | `vm management command id` | |
 action_result.parameter.script | string | | |
 action_result.parameter.script_parameters | string | | |
 action_result.parameter.subscription_id | string | | |
+action_result.parameter.wait_timeout_seconds | numeric | | |
 action_result.data.\*.operation_url | string | `url` | |
 action_result.data.\*.operation_status | string | | |
 action_result.data.\*.resource_group_name | string | | |

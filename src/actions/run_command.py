@@ -18,14 +18,15 @@ from soar_sdk.params import Param, Params
 from ..action_errors import preserve_failure_params
 from ..app import Asset, app
 from ..command_output import CommandResponseOutput
+from ..consts import DEFAULT_RUN_COMMAND_WAIT_SECONDS, VM_RUN_COMMAND_ENDPOINT
 from ..helper import (
     AsyncOperationError,
     failed_table_result,
     make_async_request,
+    normalize_command_results,
+    parse_command_list,
     validate_arm_path_value,
 )
-from ..consts import VM_RUN_COMMAND_ENDPOINT
-from ..helper import normalize_command_results, parse_command_list
 
 
 class RunCommandParams(Params):
@@ -50,6 +51,11 @@ class RunCommandParams(Params):
     script_parameters: str | None = Param(description="The run command parameters")
     subscription_id: str | None = Param(
         description="Subscription ID to overwrite asset configuration value"
+    )
+    wait_timeout_seconds: int = Param(
+        required=False,
+        default=DEFAULT_RUN_COMMAND_WAIT_SECONDS,
+        description="Polling window in seconds after Azure accepts the command. Must be greater than zero",
     )
 
 
@@ -88,6 +94,8 @@ class RunCommandSummary(ActionOutput):
 def run_command(
     params: RunCommandParams, soar: SOARClient, asset: Asset
 ) -> RunCommandOutput:
+    if params.wait_timeout_seconds <= 0:
+        raise ValueError("wait_timeout_seconds must be greater than zero")
     group = validate_arm_path_value(params.resource_group_name, "resource_group_name")
     vm_name = validate_arm_path_value(params.vm_name, "vm_name")
     script = parse_command_list(params.script, "script", allow_plain_text=True)
@@ -102,7 +110,11 @@ def run_command(
     endpoint = VM_RUN_COMMAND_ENDPOINT.format(resourceGroupName=group, vmName=vm_name)
     try:
         response, results_url = make_async_request(
-            asset, endpoint, subscription_id=params.subscription_id, json_body=body
+            asset,
+            endpoint,
+            subscription_id=params.subscription_id,
+            json_body=body,
+            timeout_seconds=params.wait_timeout_seconds,
         )
     except AsyncOperationError as exc:
         return failed_table_result(

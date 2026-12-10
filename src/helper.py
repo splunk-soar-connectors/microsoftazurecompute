@@ -29,6 +29,7 @@ from .auth import (
     oauth_config,
 )
 from .consts import (
+    DEFAULT_RUN_COMMAND_WAIT_SECONDS,
     MS_AZURE_ERR_MSG,
     MS_AZURE_INVALID_JSON,
     MS_AZURE_SERVER_ERR_MSG,
@@ -312,6 +313,7 @@ def make_async_request(
     subscription_id: str | None = None,
     method: str = "POST",
     json_body=None,
+    timeout_seconds: int = DEFAULT_RUN_COMMAND_WAIT_SECONDS,
 ):
     subscription = resolve_subscription(asset, subscription_id)
     url = f"{MS_BASE_URL.format(subscriptionId=subscription)}{endpoint}"
@@ -333,7 +335,7 @@ def make_async_request(
             )
         return payload, None
 
-    return _wait_for_azure_operation(asset, response)
+    return _wait_for_azure_operation(asset, response, timeout_seconds=timeout_seconds)
 
 
 class AsyncOperationError(ActionFailure):
@@ -366,7 +368,7 @@ def _wait_for_azure_operation(
     asset,
     response,
     *,
-    timeout_seconds: int = 60,
+    timeout_seconds: int,
     fetch_results: bool = True,
     operation_name: str = "Command",
 ):

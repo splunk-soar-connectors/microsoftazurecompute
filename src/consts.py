@@ -46,6 +46,7 @@ VM_RUN_COMMAND_ENDPOINT = (
     "/resourceGroups/{resourceGroupName}/providers/Microsoft.Compute/virtualMachines/{vmName}/\
 runCommand?api-version=2017-03-30"
 )
+DEFAULT_RUN_COMMAND_WAIT_SECONDS = 60
 
 TEST_CONNECTIVITY_FAILED_MSG = "Test Connectivity Failed"
 MS_PHANTOM_SYS_INFO_URL = "{url}rest/system_info"

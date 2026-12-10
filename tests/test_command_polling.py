@@ -228,29 +228,87 @@ def test_synchronous_result_shape_unchanged(monkeypatch, clock):
     assert not clock.sleeps
 
 
+@pytest.mark.parametrize(
+    "wait_options, timeout", [({}, 60), ({"wait_timeout_seconds": 180}, 180)]
+)
 def test_real_action_failure_contains_params_summary_and_recovery_data(
-    monkeypatch, clock
+    monkeypatch, clock, wait_options, timeout
 ):
     module = import_module("src.actions.run_command")
-    send = execute(monkeypatch, [accepted(**{"Retry-After": "60"})])
+    send = execute(monkeypatch, [accepted(**{"Retry-After": str(timeout)})])
     results = []
     monkeypatch.setattr(
         app, "actions_manager", SimpleNamespace(add_result=results.append)
     )
     params = module.RunCommandParams(
-        resource_group_name="rg", vm_name="vm", command_id="cmd", subscription_id="sub"
+        resource_group_name="rg",
+        vm_name="vm",
+        command_id="cmd",
+        subscription_id="sub",
+        **wait_options,
     )
     soar = SimpleNamespace(get_message=lambda: "", get_summary=lambda: None)
     assert module.run_command(params, soar=soar, asset=ASSET) is False
     result = results[0]
     assert result.get_param() == params.model_dump(by_alias=True)
-    assert "completion not confirmed" in result.get_summary()["status"]
+    assert (
+        f"completion not confirmed within the {timeout}-second polling window"
+        in result.get_summary()["status"]
+    )
     data = result.get_data()[0]
     assert data["operation_url"] == OP
     assert data["results_url"] == RESULT
     assert data["operation_status"] == "InProgress"
     assert data["command_id"] == "cmd"
+    assert clock.now == timeout
     assert send.call_count == 1
+
+
+def test_longer_command_wait_returns_on_completion(monkeypatch, clock):
+    module = import_module("src.actions.run_command")
+    payload = {"properties": {"output": [{"message": "done"}]}}
+    send = execute(
+        monkeypatch,
+        [
+            accepted(**{"Retry-After": "75"}),
+            response(payload={"status": "Succeeded"}),
+            response(payload=payload),
+        ],
+    )
+    params = module.RunCommandParams(
+        resource_group_name="rg",
+        vm_name="vm",
+        command_id="cmd",
+        wait_timeout_seconds=180,
+    )
+
+    output = module.run_command.__wrapped__(params, soar=Mock(), asset=ASSET)
+
+    assert output.model_dump()["results"] == payload
+    assert output.results_url == RESULT
+    assert [call.args[1] for call in send.call_args_list[1:]] == [OP, RESULT]
+    assert clock.now == 75
+
+
+@pytest.mark.parametrize("timeout", [0, -1])
+def test_command_rejects_nonpositive_wait_before_submission(monkeypatch, timeout):
+    module = import_module("src.actions.run_command")
+    send = execute(monkeypatch, [])
+    params = module.RunCommandParams(
+        resource_group_name="rg",
+        vm_name="vm",
+        command_id="cmd",
+        wait_timeout_seconds=timeout,
+    )
+
+    status, message, failed_params = module.run_command.__wrapped__(
+        params, soar=Mock(), asset=ASSET
+    )
+
+    assert status is False
+    assert message == "wait_timeout_seconds must be greater than zero"
+    assert failed_params["wait_timeout_seconds"] == timeout
+    send.assert_not_called()
 
 
 def test_result_not_yet_available_is_not_completed_action(monkeypatch, clock):
