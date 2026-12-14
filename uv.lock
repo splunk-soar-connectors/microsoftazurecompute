@@ -660,7 +660,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "httpx2", specifier = ">=2.16.2,<3" },
-    { name = "splunk-soar-sdk", specifier = "==8.1.1" },
+    { name = "splunk-soar-sdk", specifier = "==10.1.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -1122,7 +1122,7 @@ wheels = [
 
 [[package]]
 name = "splunk-soar-sdk"
-version = "8.1.1"
+version = "10.1.0"
 source = { registry = "https://pypi.python.org/simple" }
 dependencies = [
     { name = "anyio", marker = "(python_full_version != '3.14.*' and platform_machine == 'arm64' and sys_platform == 'darwin') or (python_full_version != '3.14.*' and platform_machine == 'x86_64' and sys_platform == 'darwin') or (python_full_version != '3.14.*' and platform_machine == 'aarch64' and sys_platform == 'linux') or (python_full_version != '3.14.*' and platform_machine == 'x86_64' and sys_platform == 'linux')" },
@@ -1154,9 +1154,9 @@ dependencies = [
     { name = "typer", marker = "(python_full_version != '3.14.*' and platform_machine == 'arm64' and sys_platform == 'darwin') or (python_full_version != '3.14.*' and platform_machine == 'x86_64' and sys_platform == 'darwin') or (python_full_version != '3.14.*' and platform_machine == 'aarch64' and sys_platform == 'linux') or (python_full_version != '3.14.*' and platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "urllib3", marker = "(python_full_version != '3.14.*' and platform_machine == 'arm64' and sys_platform == 'darwin') or (python_full_version != '3.14.*' and platform_machine == 'x86_64' and sys_platform == 'darwin') or (python_full_version != '3.14.*' and platform_machine == 'aarch64' and sys_platform == 'linux') or (python_full_version != '3.14.*' and platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/eb/ed/4d68e9e55dba9a7210f0a192b604e10c8ce4b5bb026b3aa0780cafb28fb5/splunk_soar_sdk-8.1.1.tar.gz", hash = "sha256:0c9624b61e91b272a9a6ee79baf58317092cbcca4f795a63c2dab7102feafc45", size = 1126495, upload-time = "2026-12-01T18:49:27.934Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8e/47/b63ef15e8afcb1f40f53b8dc4020c6f3c92f0a59d9fac97cda3921511448/splunk_soar_sdk-10.1.0.tar.gz", hash = "sha256:a9d2bb8f430251ec9a0281e79026f91daf26d4e1a78bf1fda88544d4585a2a4e", size = 1168599, upload-time = "2026-12-11T00:01:38.776Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/71/1e8ec9623215f3e8686daa838024e80e56799242c7b3a6ff890552321932/splunk_soar_sdk-8.1.1-py3-none-any.whl", hash = "sha256:8891b5a5809b8960cd06c39f530f1d65e6bc70d981eb1f52266aadfea5936d4f", size = 260991, upload-time = "2026-12-01T18:49:26.61Z" },
+    { url = "https://files.pythonhosted.org/packages/30/48/dda8ff5ee479565ab24b8770cb1607d9a1a4c3506a8a14195bf243052632/splunk_soar_sdk-10.1.0-py3-none-any.whl", hash = "sha256:3c716a3a5eaae2d19f9b7f8471b73cd327eedb2941e416ac47ee852683edde63", size = 272071, upload-time = "2026-12-11T00:01:36.936Z" },
 ]
 
 [[package]]

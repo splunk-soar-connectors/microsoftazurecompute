@@ -26,8 +26,9 @@ from ..consts import MS_BASE_URL
 from ..helper import _send_request, resolve_subscription
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 30
+SUPPORTED_HTTP_METHODS = ("GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS")
 INVALID_ENDPOINT_MESSAGE = (
-    "Invalid endpoint: {endpoint}. Provide an ARM path within the configured "
+    "Invalid endpoint. Provide an ARM path within the configured "
     "subscription, such as '/resourceGroups/<name>/providers/"
     "Microsoft.Compute/virtualMachines', without the base URL or a "
     "'/subscriptions/...' prefix."
@@ -35,6 +36,11 @@ INVALID_ENDPOINT_MESSAGE = (
 
 
 class AzureComputeMakeRequestParams(MakeRequestParams):
+    http_method: str = Param(
+        description="The HTTP method to use for the request.",
+        required=True,
+        value_list=list(SUPPORTED_HTTP_METHODS),
+    )
     endpoint: str = Param(
         description=(
             "Azure Resource Manager endpoint path relative to the configured "
@@ -45,27 +51,39 @@ class AzureComputeMakeRequestParams(MakeRequestParams):
         ),
         required=True,
     )
+    verify_ssl: bool = Param(
+        description="TLS certificate verification is required. Only True is supported.",
+        required=False,
+        default=True,
+    )
 
 
 def _get_endpoint(endpoint: str) -> str:
     endpoint = endpoint.strip()
-    parsed = urlsplit(endpoint)
+    try:
+        parsed = urlsplit(endpoint)
+    except ValueError as exc:
+        raise ActionFailure(INVALID_ENDPOINT_MESSAGE) from exc
+
     path = unquote(parsed.path)
+    relative_path = path.lstrip("/").casefold()
     segments = path.split("/")
 
     invalid = (
         not path
-        or bool(parsed.scheme or parsed.netloc or parsed.query or parsed.fragment)
+        or bool(parsed.scheme or parsed.netloc)
+        or "?" in endpoint
+        or "#" in endpoint
         or "\\" in path
         or "//" in path
         or any(segment in {".", ".."} for segment in segments)
         or any(ord(char) < 32 or ord(char) == 127 for char in path)
-        or path.casefold() == "/subscriptions"
-        or path.casefold().startswith("/subscriptions/")
+        or relative_path == "subscriptions"
+        or relative_path.startswith("subscriptions/")
         or re.search(r"%(?:2f|5c)", endpoint, re.IGNORECASE) is not None
     )
     if invalid:
-        raise ActionFailure(INVALID_ENDPOINT_MESSAGE.format(endpoint=endpoint))
+        raise ActionFailure(INVALID_ENDPOINT_MESSAGE)
 
     raw_path = parsed.path
     return raw_path if raw_path.startswith("/") else f"/{raw_path}"
@@ -137,6 +155,16 @@ def make_request(
 ) -> MakeRequestOutput:
     """Make an authenticated request to Azure Resource Manager."""
     endpoint = _get_endpoint(params.endpoint)
+    method = params.http_method.upper()
+    if method not in SUPPORTED_HTTP_METHODS:
+        raise ActionFailure(
+            f"Unsupported HTTP method. Choose from {', '.join(SUPPORTED_HTTP_METHODS)}."
+        )
+    if not params.verify_ssl:
+        raise ActionFailure(
+            "TLS certificate verification is required. Set verify_ssl to True."
+        )
+
     headers = _get_headers(params)
     endpoint, query_parameters = _get_query_parameters(params, endpoint)
     json_body, data = _get_body(params, headers)
@@ -153,12 +181,11 @@ def make_request(
     response = _send_request(
         asset,
         url,
-        method=params.http_method,
+        method=method,
         params=query_parameters,
         headers=headers,
         json_body=json_body,
         data=data,
-        verify=params.verify_ssl,
         timeout=timeout,
     )
 

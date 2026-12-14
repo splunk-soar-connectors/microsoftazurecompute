@@ -169,3 +169,59 @@ def test_failure_tuple_uses_parameter_aliases():
     assert status is False
     assert "invalid request" in message
     assert params == {"original_name": "input"}
+
+
+@pytest.fixture
+def make_request_dispatch(monkeypatch):
+    manager = app.actions_manager
+    asset = SimpleNamespace(subscription_id="sub")
+    request = Mock(return_value=SimpleNamespace(status_code=200, text="{}"))
+    results = []
+    monkeypatch.setattr(manager, "get_action_identifier", lambda: "make_request")
+    monkeypatch.setattr(manager, "add_result", results.append)
+    monkeypatch.setattr(app, "_asset", asset, raising=False)
+    monkeypatch.setattr(
+        import_module("src.actions.make_request"), "_send_request", request
+    )
+    return manager.handle_action, request, results
+
+
+@pytest.mark.parametrize(
+    ("params", "message"),
+    [
+        ({"endpoint": "https://example.com/resourceGroups"}, "Invalid endpoint"),
+        ({"endpoint": "https://[example.com"}, "Invalid endpoint"),
+        ({"endpoint": "subscriptions/sub/resourceGroups"}, "Invalid endpoint"),
+        ({"endpoint": "/resourceGroups?"}, "Invalid endpoint"),
+        ({"http_method": "TRACE"}, "Unsupported HTTP method"),
+        ({"verify_ssl": False}, "TLS certificate verification is required"),
+        ({"timeout": 0}, "Request timeout must be greater than zero"),
+    ],
+)
+def test_make_request_invalid_values_report_a_failed_action(
+    make_request_dispatch, params, message
+):
+    dispatch, request, results = make_request_dispatch
+    dispatch({"endpoint": "/resourceGroups", "http_method": "GET", **params})
+
+    request.assert_not_called()
+    assert len(results) == 1
+    assert results[0].get_status() is False
+    assert message in results[0].get_message()
+    assert "Traceback" not in results[0].get_message()
+    assert {key: results[0].get_param()[key] for key in params} == params
+
+
+def test_make_request_accepts_lowercase_method_with_tls_enabled(make_request_dispatch):
+    dispatch, request, results = make_request_dispatch
+    dispatch({"endpoint": "resourceGroups", "http_method": "get"})
+
+    request.assert_called_once()
+    assert request.call_args.kwargs["method"] == "GET"
+    assert (
+        request.call_args.args[1]
+        == "https://management.azure.com/subscriptions/sub/resourceGroups"
+    )
+    assert len(results) == 1
+    assert results[0].get_status() is True
+    assert results[0].get_param()["verify_ssl"] is True

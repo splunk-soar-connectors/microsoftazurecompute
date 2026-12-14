@@ -52,10 +52,8 @@ def register_actions(app: App) -> None:
         summary_type=add_application_security_group.AddApplicationSecurityGroupSummary,
         render_as="table",
     )
-    # Attach the raw SOAR callback after registration so the SDK's
-    # view parser does not flatten results or drop empty sections.
-    app.register_action(
-        action=add_network_security_group.add_network_security_group,
+    # Pass platform callbacks directly to preserve result groups and empty sections.
+    app.action(
         description="Add a network security group in a resource group",
         action_type="generic",
         read_only=False,
@@ -63,7 +61,8 @@ def register_actions(app: App) -> None:
         name="add network group",
         summary_type=add_network_security_group.AddNetworkSecurityGroupSummary,
         render_as="custom",
-    ).meta.view_handler = add_network_security_group.display_add_network_security_group
+        view_handler=add_network_security_group.display_add_network_security_group,
+    )(add_network_security_group.add_network_security_group)
     app.register_action(
         action=check_address_availability.check_address_availability,
         description="Check if a private IP address is available for use",
@@ -128,14 +127,14 @@ def register_actions(app: App) -> None:
         render_as="table",
         output_class=get_results.GetResultsOutput,
     )
-    app.register_action(
-        action=get_system_info.get_system_info,
+    app.action(
         description="Get information about a VM",
         action_type="investigate",
         read_only=True,
         summary_type=SubscriptionSummary,
         render_as="custom",
-    ).meta.view_handler = get_system_info.display_get_system_info
+        view_handler=get_system_info.display_get_system_info,
+    )(get_system_info.get_system_info)
     app.register_action(
         action=list_resource_groups.list_resource_groups,
         description="Get the list of resource groups for the subscription",
@@ -169,30 +168,30 @@ def register_actions(app: App) -> None:
         summary_type=list_subnets.ListSubnetsSummary,
         render_as="table",
     )
-    app.register_action(
-        action=list_tags.list_tags,
+    app.action(
         description="Get the names and values of all resource tags that are defined in the subscription",
         action_type="investigate",
         read_only=True,
         summary_type=list_tags.ListTagsSummary,
         render_as="custom",
-    ).meta.view_handler = list_tags.display_list_tags
-    app.register_action(
-        action=list_virtual_networks.list_virtual_networks,
+        view_handler=list_tags.display_list_tags,
+    )(list_tags.list_tags)
+    app.action(
         description="Get the list of virtual networks",
         action_type="investigate",
         read_only=True,
         summary_type=list_virtual_networks.ListVirtualNetworksSummary,
         render_as="custom",
-    ).meta.view_handler = list_virtual_networks.display_list_virtual_networks
-    app.register_action(
-        action=list_vms.list_vms,
+        view_handler=list_virtual_networks.display_list_virtual_networks,
+    )(list_virtual_networks.list_virtual_networks)
+    app.action(
         description="Get the list of registered VMs",
         action_type="investigate",
         read_only=True,
         summary_type=list_vms.ListVmsSummary,
         render_as="custom",
-    ).meta.view_handler = list_vms.display_list_vms
+        view_handler=list_vms.display_list_vms,
+    )(list_vms.list_vms)
     app.make_request()(make_request.make_request)
     app.register_action(
         action=redeploy_vm.redeploy_vm,
