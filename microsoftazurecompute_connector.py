@@ -918,7 +918,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         if r.status_code == 202:
             # Headers for the response store the AsyncOperation url which is used to track the operation status.
             # The Location field stores the results of the command when it is finished running
-            request_func = getattr(requests, "get")
+            request_func = requests.get
             operation_status = r.headers.get("Azure-AsyncOperation")
             location_url = r.headers.get("Location")
             if operation_status:
