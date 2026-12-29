@@ -22,7 +22,9 @@ CONNECTOR = Path(__file__).resolve().parents[1] / "microsoftazurecompute_connect
 def _function_source(name):
     source = CONNECTOR.read_text()
     tree = ast.parse(source)
-    function = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == name)
+    function = next(
+        node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == name
+    )
     return ast.get_source_segment(source, function)
 
 
@@ -35,7 +37,10 @@ class OAuthStartValidationTests(unittest.TestCase):
 
     def test_user_and_admin_start_links_carry_nonce(self):
         source = CONNECTOR.read_text()
-        self.assertEqual(source.count('urlencode({"asset_id": self.get_asset_id(), "state_nonce": flow_nonce})'), 2)
+        self.assertEqual(
+            source.count('urlencode({"asset_id": self.get_asset_id(), "state_nonce": flow_nonce})'),
+            2,
+        )
         self.assertEqual(source.count("start_oauth?{start_query}"), 2)
 
 

@@ -25,16 +25,26 @@ VM_LIST_TAGS_ENDPOINT = "/tagNames?api-version=2018-05-01"
 VM_CREATE_TAG_ENDPOINT = "/tagNames/{tagName}{tagValue}?api-version=2018-05-01"
 VM_CREATE_TAG_VALUE_PART = "/tagValues/{tagValue}"
 VM_RESOURCE_GROUP_ENDPOINT = "/resourcegroups?api-version=2018-05-01"
-VM_LIST_SNAPSHOTS_ENDPOINT = "{resourceValue}/providers/Microsoft.Compute/snapshots?api-version=2018-06-01"
+VM_LIST_SNAPSHOTS_ENDPOINT = (
+    "{resourceValue}/providers/Microsoft.Compute/snapshots?api-version=2018-06-01"
+)
 VM_RESOURCE_GROUP_VALUE_PART = "/resourceGroups/{resourceGroupName}"
 VM_SECURITY_GROUP_ENDPOINT = "/resourceGroups/{resourceGroupName}/providers/Microsoft.Network/{groupType}{groupName}?api-version=2018-11-01"
-VM_LIST_VIRTUAL_NETWORKS_ENDPOINT = "{resourceGroup}/providers/Microsoft.Network/virtualNetworks?api-version=2018-11-01"
-VM_LIST_SUBNETS_ENDPOINT = "/resourceGroups/{resourceGroupName}/providers/Microsoft.Network/virtualNetworks/{virtualNetworkName}/\
+VM_LIST_VIRTUAL_NETWORKS_ENDPOINT = (
+    "{resourceGroup}/providers/Microsoft.Network/virtualNetworks?api-version=2018-11-01"
+)
+VM_LIST_SUBNETS_ENDPOINT = (
+    "/resourceGroups/{resourceGroupName}/providers/Microsoft.Network/virtualNetworks/{virtualNetworkName}/\
 subnets?api-version=2018-11-01"
-VM_CHECK_IP_AVAIL = "/resourceGroups/{resourceGroup}/providers/Microsoft.Network/virtualNetworks/{virtualNetwork}/\
+)
+VM_CHECK_IP_AVAIL = (
+    "/resourceGroups/{resourceGroup}/providers/Microsoft.Network/virtualNetworks/{virtualNetwork}/\
 CheckIPAddressAvailability?ipAddress={ip}&api-version=2018-11-01"
-VM_RUN_COMMAND_ENDPOINT = "/resourceGroups/{resourceGroupName}/providers/Microsoft.Compute/virtualMachines/{vmName}/\
+)
+VM_RUN_COMMAND_ENDPOINT = (
+    "/resourceGroups/{resourceGroupName}/providers/Microsoft.Compute/virtualMachines/{vmName}/\
 runCommand?api-version=2017-03-30"
+)
 
 TEST_CONNECTIVITY_FAILED_MSG = "Test Connectivity Failed"
 MS_PHANTOM_SYS_INFO_URL = "{url}rest/system_info"
@@ -53,8 +63,12 @@ MS_AZURE_STATE_IS_ENCRYPTED = "is_encrypted"
 MS_AZURE_PHANTOM_BASE_URL = "{phantom_base_url}rest"
 MS_AZURE_PHANTOM_SYS_INFO_URL = "/system_info"
 MS_AZURE_PHANTOM_ASSET_INFO_URL = "/asset/{asset_id}"
-MS_AZURE_BASE_URL_NOT_FOUND_MSG = "Phantom Base URL not found in System Settings. Please specify this value in System Settings."
-MS_AZURE_HTML_ERR = "Bad Request Bad Request - Invalid URL HTTP Error 400. The request URL is invalid."
+MS_AZURE_BASE_URL_NOT_FOUND_MSG = (
+    "Phantom Base URL not found in System Settings. Please specify this value in System Settings."
+)
+MS_AZURE_HTML_ERR = (
+    "Bad Request Bad Request - Invalid URL HTTP Error 400. The request URL is invalid."
+)
 
 # For authorization code
 TC_FILE = "oauth_task.out"
@@ -69,20 +83,33 @@ MS_REST_REQUEST_SCOPE = "user_impersonation https://management.azure.com/user_im
 offline_access group.readwrite.all user.readwrite.all"
 MS_AZURE_CODE_GENERATION_SCOPE = "https://management.azure.com/user_impersonation"
 
-MS_AZURE_UNKNOWN_ERR_MSG = "Unknown error occurred. Please check the asset configuration and|or action parameters."
+MS_AZURE_UNKNOWN_ERR_MSG = (
+    "Unknown error occurred. Please check the asset configuration and|or action parameters."
+)
 MS_AZURE_ERR_CODE_UNAVAILABLE = "Error code unavailable"
-MS_AZURE_UNICODE_DAMMIT_TYPE_ERR_MSG = "Error occurred while connecting to the Microsoft Azure Compute server. \
+MS_AZURE_UNICODE_DAMMIT_TYPE_ERR_MSG = (
+    "Error occurred while connecting to the Microsoft Azure Compute server. \
 Please check the asset configuration and|or the action parameters."
+)
 MS_AZURE_INVALID_PERMISSION_ERR = "Error occurred while saving the newly generated access token \
 (in place of the expired token) in the state file."
-MS_AZURE_INVALID_PERMISSION_ERR += " Please check the owner, owner group, and the permissions of the state file. The Phantom "
-MS_AZURE_INVALID_PERMISSION_ERR += "user should have the correct access rights and ownership for the corresponding state file \
+MS_AZURE_INVALID_PERMISSION_ERR += (
+    " Please check the owner, owner group, and the permissions of the state file. The Phantom "
+)
+MS_AZURE_INVALID_PERMISSION_ERR += (
+    "user should have the correct access rights and ownership for the corresponding state file \
 (refer to readme file for more information)."
+)
 MS_AZURE_ERR_MSG = "Status Code: {status_code}. Data from server: {err_msg}"
 MS_AZURE_SERVER_ERR_MSG = "Error from server"
 MS_AZURE_INVALID_JSON = "{err_msg}: Invalid format of body. Please provide valid JSON format in the '{param}' action parameter"
 MS_AZURE_GROUP_TYPE_ERR_MSG = "Please provide a valid value in the 'group_type' action parameter. Expected values are 'application' or 'network'"
-MS_AZURE_INVALID_TOKEN_MSGS = ["token is invalid", "Access token has expired", "ExpiredAuthenticationToken", "AuthenticationFailed"]
+MS_AZURE_INVALID_TOKEN_MSGS = [
+    "token is invalid",
+    "Access token has expired",
+    "ExpiredAuthenticationToken",
+    "AuthenticationFailed",
+]
 MS_AZURE_TIMEOUT = 30
 MS_AZURE_BAD_REQUEST_CODE = 400
 MS_AZURE_NOT_FOUND_CODE = 404
