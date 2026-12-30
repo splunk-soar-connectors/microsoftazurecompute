@@ -36,7 +36,7 @@ from django.http import HttpResponse
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from microsoftazurecompute_consts import *
+import microsoftazurecompute_consts as consts
 
 
 def _handle_login_redirect(request, key):
@@ -52,12 +52,14 @@ def _handle_login_redirect(request, key):
         return HttpResponse(
             "ERROR: Asset ID not found in URL",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
     state = _load_app_state(asset_id)
     if not state:
         return HttpResponse(
-            "ERROR: Invalid asset_id", content_type="text/plain", status=MS_AZURE_BAD_REQUEST_CODE
+            "ERROR: Invalid asset_id",
+            content_type="text/plain",
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
     presented_nonce = request.GET.get("state_nonce", "")
     stored_nonce = state.get("oauth_state_nonce", "")
@@ -65,14 +67,14 @@ def _handle_login_redirect(request, key):
         return HttpResponse(
             "ERROR: Invalid OAuth state",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
     url = state.get(key)
     if not url:
         return HttpResponse(
             f"App state is invalid, {key} not found.",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
     response = HttpResponse(status=302)
     response["Location"] = url
@@ -158,7 +160,7 @@ def _handle_login_response(request):
         return HttpResponse(
             f"ERROR: Asset ID not found in URL\n{json.dumps(request.GET)}",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     asset_id, presented_nonce = oauth_state.split(":", 1)
@@ -166,7 +168,7 @@ def _handle_login_response(request):
         return HttpResponse(
             "ERROR: Invalid OAuth state",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     state = _load_app_state(asset_id)
@@ -175,7 +177,7 @@ def _handle_login_response(request):
         return HttpResponse(
             "ERROR: Invalid OAuth state",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     # Check for error in URL
@@ -190,7 +192,7 @@ def _handle_login_response(request):
         return HttpResponse(
             f"Server returned {message}",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     code = request.GET.get("code")
@@ -201,7 +203,7 @@ def _handle_login_response(request):
         return HttpResponse(
             f"Error while authenticating\n{json.dumps(request.GET)}",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     state.pop("oauth_state_nonce", None)
@@ -224,7 +226,7 @@ def _handle_login_response(request):
         return HttpResponse(
             "Admin Consent declined. Please close this window and try again later.",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     # If value of admin_consent is not available, value of code is available
@@ -249,7 +251,7 @@ def _handle_rest_request(request, path_parts):
         return HttpResponse(
             "error: True, message: Invalid REST endpoint request",
             content_type="text/plain",
-            status=MS_AZURE_BAD_REQUEST_CODE,
+            status=consts.MS_AZURE_BAD_REQUEST_CODE,
         )
 
     call_type = path_parts[1]
@@ -269,13 +271,13 @@ def _handle_rest_request(request, path_parts):
         asset_id = oauth_state.split(":", 1)[0]
         if return_val.status_code < 400 and asset_id and asset_id.isalnum():
             app_dir = os.path.dirname(os.path.abspath(__file__))
-            auth_status_file_path = f"{app_dir}/{asset_id}_{TC_FILE}"
+            auth_status_file_path = f"{app_dir}/{asset_id}_{consts.TC_FILE}"
             real_auth_status_file_path = os.path.abspath(auth_status_file_path)
             if not os.path.dirname(real_auth_status_file_path) == app_dir:
                 return HttpResponse(
                     "Error: Invalid asset_id",
                     content_type="text/plain",
-                    status=MS_AZURE_BAD_REQUEST_CODE,
+                    status=consts.MS_AZURE_BAD_REQUEST_CODE,
                 )
             open(auth_status_file_path, "w").close()
             try:
@@ -288,7 +290,7 @@ def _handle_rest_request(request, path_parts):
 
         return return_val
     return HttpResponse(
-        "error: Invalid endpoint", content_type="text/plain", status=MS_AZURE_NOT_FOUND_CODE
+        "error: Invalid endpoint", content_type="text/plain", status=consts.MS_AZURE_NOT_FOUND_CODE
     )
 
 
@@ -491,12 +493,14 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             self._dump_error_log(e, "Error while processing HTML response.")
             error_text = "Cannot parse error details"
 
-        message = MS_AZURE_ERR_MSG.format(status_code=status_code, err_msg=error_text)
+        message = consts.MS_AZURE_ERR_MSG.format(status_code=status_code, err_msg=error_text)
 
         message = message.replace("{", "{{").replace("}", "}}")
 
-        if status_code == MS_AZURE_BAD_REQUEST_CODE:
-            message = MS_AZURE_ERR_MSG.format(status_code=status_code, err_msg=MS_AZURE_HTML_ERR)
+        if status_code == consts.MS_AZURE_BAD_REQUEST_CODE:
+            message = consts.MS_AZURE_ERR_MSG.format(
+                status_code=status_code, err_msg=consts.MS_AZURE_HTML_ERR
+            )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -530,13 +534,13 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             resp_code = resp_json.get("error", {}).get("code")
             resp_msg = resp_json.get("error", {}).get("message")
             if resp_code and resp_msg:
-                message = f"{MS_AZURE_SERVER_ERR_MSG}. {MS_AZURE_ERR_MSG.format(status_code=response.status_code, err_msg=resp_msg)}. Response code from server: {resp_code}"
+                message = f"{consts.MS_AZURE_SERVER_ERR_MSG}. {consts.MS_AZURE_ERR_MSG.format(status_code=response.status_code, err_msg=resp_msg)}. Response code from server: {resp_code}"
             elif resp_msg:
-                message = f"{MS_AZURE_SERVER_ERR_MSG}. {MS_AZURE_ERR_MSG.format(status_code=response.status_code, err_msg=resp_msg)}"
+                message = f"{consts.MS_AZURE_SERVER_ERR_MSG}. {consts.MS_AZURE_ERR_MSG.format(status_code=response.status_code, err_msg=resp_msg)}"
         elif resp_json.get("error"):
             message = "{}. {}".format(
-                MS_AZURE_SERVER_ERR_MSG,
-                MS_AZURE_ERR_MSG.format(
+                consts.MS_AZURE_SERVER_ERR_MSG,
+                consts.MS_AZURE_ERR_MSG.format(
                     status_code=response.status_code, err_msg=resp_json["error"]
                 ),
             )
@@ -544,8 +548,8 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         # Default message if none of the above conditions are met
         if message is None:
             message = "{}. {}".format(
-                MS_AZURE_SERVER_ERR_MSG,
-                MS_AZURE_ERR_MSG.format(
+                consts.MS_AZURE_SERVER_ERR_MSG,
+                consts.MS_AZURE_ERR_MSG.format(
                     status_code=response.status_code,
                     err_msg=response.text.replace("{", "{{").replace("}", "}}"),
                 ),
@@ -589,7 +593,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
 
         # everything else is actually an error at this point
         message = "Can't process response from server. {}".format(
-            MS_AZURE_ERR_MSG.format(
+            consts.MS_AZURE_ERR_MSG.format(
                 status_code=response.status_code,
                 err_msg=response.text.replace("{", "{{").replace("}", "}}"),
             )
@@ -604,7 +608,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         :return: error message
         """
         error_code = None
-        err_msg = MS_AZURE_UNKNOWN_ERR_MSG
+        err_msg = consts.MS_AZURE_UNKNOWN_ERR_MSG
 
         self._dump_error_log(e, "Traceback: ")
 
@@ -633,8 +637,8 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         """
 
         asset_id = self.get_asset_id()
-        rest_endpoint = MS_AZURE_PHANTOM_ASSET_INFO_URL.format(asset_id=asset_id)
-        url = f"{MS_AZURE_PHANTOM_BASE_URL.format(phantom_base_url=self._get_phantom_base_url())}{rest_endpoint}"
+        rest_endpoint = consts.MS_AZURE_PHANTOM_ASSET_INFO_URL.format(asset_id=asset_id)
+        url = f"{consts.MS_AZURE_PHANTOM_BASE_URL.format(phantom_base_url=self._get_phantom_base_url())}{rest_endpoint}"
         ret_val, resp_json = self._make_rest_call(
             action_result=action_result, endpoint=url, verify=False
         )  # nosemgrep
@@ -657,7 +661,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         base url of phantom
         """
 
-        url = f"{MS_AZURE_PHANTOM_BASE_URL.format(phantom_base_url=self._get_phantom_base_url())}{MS_AZURE_PHANTOM_SYS_INFO_URL}"
+        url = f"{consts.MS_AZURE_PHANTOM_BASE_URL.format(phantom_base_url=self._get_phantom_base_url())}{consts.MS_AZURE_PHANTOM_SYS_INFO_URL}"
         ret_val, resp_json = self._make_rest_call(
             action_result=action_result, endpoint=url, verify=False
         )  # nosemgrep
@@ -667,7 +671,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         phantom_base_url = resp_json.get("base_url").strip("/")
         if not phantom_base_url:
             return action_result.set_status(
-                phantom.APP_ERROR, MS_AZURE_BASE_URL_NOT_FOUND_MSG
+                phantom.APP_ERROR, consts.MS_AZURE_BASE_URL_NOT_FOUND_MSG
             ), None
         return phantom.APP_SUCCESS, phantom_base_url
 
@@ -786,7 +790,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         response obtained by making an API call
         """
 
-        url = f"{MS_BASE_URL.format(subscriptionId=self._subscription)}{endpoint}"
+        url = f"{consts.MS_BASE_URL.format(subscriptionId=self._subscription)}{endpoint}"
         if headers is None:
             headers = {}
 
@@ -811,7 +815,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         # If token is expired, generate a new token
         msg = action_result.get_message()
 
-        if msg and any(message in msg for message in MS_AZURE_INVALID_TOKEN_MSGS):
+        if msg and any(message in msg for message in consts.MS_AZURE_INVALID_TOKEN_MSGS):
             ret_val = self._get_token(action_result)
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
@@ -853,7 +857,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         """
 
         resp_json = None
-        url = f"{MS_BASE_URL.format(subscriptionId=self._subscription)}{endpoint}"
+        url = f"{consts.MS_BASE_URL.format(subscriptionId=self._subscription)}{endpoint}"
         if headers is None:
             headers = {}
 
@@ -895,7 +899,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
                 None,
             )
 
-        if r.text and any(message in r.text for message in MS_AZURE_INVALID_TOKEN_MSGS):
+        if r.text and any(message in r.text for message in consts.MS_AZURE_INVALID_TOKEN_MSGS):
             ret_val = self._get_token(action_result)
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), resp_json, None
@@ -952,7 +956,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
                             resp_json,
                             None,
                         )
-                    if any(message in res.text for message in MS_AZURE_INVALID_TOKEN_MSGS):
+                    if any(message in res.text for message in consts.MS_AZURE_INVALID_TOKEN_MSGS):
                         ret_val = self._get_token(action_result)
                         if phantom.is_fail(ret_val):
                             return action_result.get_status(), resp_json, None
@@ -971,7 +975,9 @@ class MicrosoftAzureComputeConnector(BaseConnector):
                         resp_json,
                         None,
                     )
-                if r.text and any(message in r.text for message in MS_AZURE_INVALID_TOKEN_MSGS):
+                if r.text and any(
+                    message in r.text for message in consts.MS_AZURE_INVALID_TOKEN_MSGS
+                ):
                     ret_val = self._get_token(action_result)
                     if phantom.is_fail(ret_val):
                         return action_result.get_status(), resp_json, None
@@ -995,7 +1001,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             return ret_val, response, None
         else:
             message = "Can't process response from server. {}".format(
-                MS_AZURE_ERR_MSG.format(
+                consts.MS_AZURE_ERR_MSG.format(
                     status_code=r.status_code, err_msg=r.text.replace("{", "{{").replace("}", "}}")
                 )
             )
@@ -1028,7 +1034,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         # Save the state, will be used by the request handler
         _save_app_state(app_state, self.get_asset_id(), self)
 
-        self.save_progress(MS_AUTHORIZE_USER_MSG)
+        self.save_progress(consts.MS_AUTHORIZE_USER_MSG)
         self.save_progress(url_to_show)
 
         time.sleep(5)
@@ -1036,7 +1042,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         completed = False
 
         app_dir = os.path.dirname(os.path.abspath(__file__))
-        auth_status_file_path = f"{app_dir}/{self.get_asset_id()}_{TC_FILE}"
+        auth_status_file_path = f"{app_dir}/{self.get_asset_id()}_{consts.TC_FILE}"
 
         self.save_progress("Waiting for authorization to complete")
 
@@ -1048,7 +1054,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
                 os.unlink(auth_status_file_path)
                 break
 
-            time.sleep(MS_TC_STATUS_SLEEP)
+            time.sleep(consts.MS_TC_STATUS_SLEEP)
 
         if not completed:
             self.save_progress("Authentication process does not seem to be completed. Timing out")
@@ -1090,7 +1096,9 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             ret_val, app_rest_url = self._get_app_rest_url(action_result)
 
             if phantom.is_fail(ret_val):
-                self.save_progress(MS_REST_URL_NOT_AVAILABLE_MSG.format(error=self.get_status()))
+                self.save_progress(
+                    consts.MS_REST_URL_NOT_AVAILABLE_MSG.format(error=self.get_status())
+                )
                 return self.set_status(phantom.APP_ERROR)
 
             # create the url that the oauth server should re-direct to after the auth is completed
@@ -1099,7 +1107,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             redirect_uri = f"{app_rest_url}/result"
             app_state["redirect_uri"] = redirect_uri
 
-            self.save_progress(MS_OAUTH_URL_MSG)
+            self.save_progress(consts.MS_OAUTH_URL_MSG)
             self.save_progress(redirect_uri)
 
             if self._admin_access:
@@ -1116,7 +1124,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             admin_consent_url += f"?client_id={self._client_id}"
             admin_consent_url += f"&redirect_uri={redirect_uri}"
             admin_consent_url += f"&state={oauth_state}"
-            admin_consent_url += f"&scope={MS_AZURE_CODE_GENERATION_SCOPE}"
+            admin_consent_url += f"&scope={consts.MS_AZURE_CODE_GENERATION_SCOPE}"
             admin_consent_url += "&response_type=code"
 
             app_state["admin_consent_url"] = admin_consent_url
@@ -1129,7 +1137,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             # Save the state, will be used by the request handler
             _save_app_state(app_state, self.get_asset_id(), self)
 
-            self.save_progress(MS_AUTHORIZE_USER_MSG)
+            self.save_progress(consts.MS_AUTHORIZE_USER_MSG)
             self.save_progress(url_to_show)
 
             time.sleep(5)
@@ -1137,7 +1145,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             completed = False
 
             app_dir = os.path.dirname(os.path.abspath(__file__))
-            auth_status_file_path = f"{app_dir}/{self.get_asset_id()}_{TC_FILE}"
+            auth_status_file_path = f"{app_dir}/{self.get_asset_id()}_{consts.TC_FILE}"
 
             self.save_progress("Waiting for authorization to complete")
 
@@ -1149,7 +1157,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
                     os.unlink(auth_status_file_path)
                     break
 
-                time.sleep(MS_TC_STATUS_SLEEP)
+                time.sleep(consts.MS_TC_STATUS_SLEEP)
 
             if not completed:
                 self.save_progress(
@@ -1170,7 +1178,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             # The authentication seems to be done, let's see if it was successfull
             self._state["admin_consent"] = self._state.get("admin_consent", False)
 
-        self.save_progress(MS_GENERATING_ACCESS_TOKEN_MSG)
+        self.save_progress(consts.MS_GENERATING_ACCESS_TOKEN_MSG)
         ret_val = self._get_token(action_result)
 
         if phantom.is_fail(ret_val):
@@ -1178,7 +1186,9 @@ class MicrosoftAzureComputeConnector(BaseConnector):
 
         self.save_progress("Getting list of all VMs to verify token")
 
-        ret_val, response = self._make_rest_call_helper(VM_LIST_VMS_ALL_ENDPOINT, action_result)
+        ret_val, response = self._make_rest_call_helper(
+            consts.VM_LIST_VMS_ALL_ENDPOINT, action_result
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress("API to get VMs failed")
@@ -1206,7 +1216,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_GET_SYSTEM_INFO_ENDPOINT.format(
+        endpoint = consts.VM_GET_SYSTEM_INFO_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1237,11 +1247,11 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         resource_group_name = param.get("resource_group_name")
 
         if resource_group_name:
-            endpoint = VM_LIST_VMS_RESOURCE_GROUP_ENDPOINT.format(
+            endpoint = consts.VM_LIST_VMS_RESOURCE_GROUP_ENDPOINT.format(
                 resourceGroupName=resource_group_name
             )
         else:
-            endpoint = VM_LIST_VMS_ALL_ENDPOINT
+            endpoint = consts.VM_LIST_VMS_ALL_ENDPOINT
 
         # make rest call
         ret_val, response = self._make_rest_call_helper(
@@ -1290,7 +1300,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         source_uri = param.get("source_uri", None)
 
         # make rest call
-        endpoint = VM_SNAPSHOT_VM_ENDPOINT.format(
+        endpoint = consts.VM_SNAPSHOT_VM_ENDPOINT.format(
             resourceGroupName=resource_group_name, snapshotName=snapshot_name
         )
 
@@ -1342,7 +1352,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_ACTION_ENDPOINT.format(
+        endpoint = consts.VM_ACTION_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name, action="/start"
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1377,7 +1387,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_ACTION_ENDPOINT.format(
+        endpoint = consts.VM_ACTION_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name, action="/powerOff"
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1412,7 +1422,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_ACTION_ENDPOINT.format(
+        endpoint = consts.VM_ACTION_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name, action="/deallocate"
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1446,7 +1456,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
 
         # make rest call
         ret_val, response = self._make_rest_call_helper(
-            VM_LIST_TAGS_ENDPOINT, action_result, params=None, headers=None
+            consts.VM_LIST_TAGS_ENDPOINT, action_result, params=None, headers=None
         )
 
         if phantom.is_fail(ret_val):
@@ -1473,7 +1483,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         :param tag_name: Name of the tag
         :return: status(phantom.APP_SUCCESS/phantom.APP_ERROR)
         """
-        endpoint = VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue="")
+        endpoint = consts.VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue="")
         return self._make_rest_call_helper(
             endpoint, action_result, params=None, headers=None, method="put"
         )
@@ -1513,8 +1523,8 @@ class MicrosoftAzureComputeConnector(BaseConnector):
                 "Tag value exist. Create a new name=value pair or update existing tag name."
             )
             # Check if you're creating a new name=value pair, or updating the value of an already existing tag name
-            value = VM_CREATE_TAG_VALUE_PART.format(tagValue=tag_value)
-            endpoint = VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue=value)
+            value = consts.VM_CREATE_TAG_VALUE_PART.format(tagValue=tag_value)
+            endpoint = consts.VM_CREATE_TAG_ENDPOINT.format(tagName=tag_name, tagValue=value)
             ret_val, response = self._make_rest_call_helper(
                 endpoint, action_result, params=None, headers=None, method="put"
             )
@@ -1566,7 +1576,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
 
         # make rest call
         ret_val, response = self._make_rest_call_helper(
-            VM_RESOURCE_GROUP_ENDPOINT, action_result, params=None, headers=None
+            consts.VM_RESOURCE_GROUP_ENDPOINT, action_result, params=None, headers=None
         )
 
         if phantom.is_fail(ret_val):
@@ -1602,12 +1612,12 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         resource_group_name = param.get("resource_group_name")
 
         if resource_group_name:
-            resource_part = VM_RESOURCE_GROUP_VALUE_PART.format(
+            resource_part = consts.VM_RESOURCE_GROUP_VALUE_PART.format(
                 resourceGroupName=resource_group_name
             )
-            endpoint = VM_LIST_SNAPSHOTS_ENDPOINT.format(resourceValue=resource_part)
+            endpoint = consts.VM_LIST_SNAPSHOTS_ENDPOINT.format(resourceValue=resource_part)
         else:
-            endpoint = VM_LIST_SNAPSHOTS_ENDPOINT.format(resourceValue="")
+            endpoint = consts.VM_LIST_SNAPSHOTS_ENDPOINT.format(resourceValue="")
 
         # make rest call
         ret_val, response = self._make_rest_call_helper(
@@ -1647,19 +1657,19 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         group_type = param.get("group_type")
 
         if group_type == "network":
-            endpoint = VM_SECURITY_GROUP_ENDPOINT.format(
+            endpoint = consts.VM_SECURITY_GROUP_ENDPOINT.format(
                 resourceGroupName=resource_group_name,
                 groupType="networkSecurityGroups",
                 groupName="",
             )
         elif group_type == "application":
-            endpoint = VM_SECURITY_GROUP_ENDPOINT.format(
+            endpoint = consts.VM_SECURITY_GROUP_ENDPOINT.format(
                 resourceGroupName=resource_group_name,
                 groupType="applicationSecurityGroups",
                 groupName="",
             )
         else:
-            return action_result.set_status(phantom.APP_ERROR, MS_AZURE_GROUP_TYPE_ERR_MSG)
+            return action_result.set_status(phantom.APP_ERROR, consts.MS_AZURE_GROUP_TYPE_ERR_MSG)
 
         # make rest call
         ret_val, response = self._make_rest_call_helper(
@@ -1704,7 +1714,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         resource_guid = param.get("resource_guid")
         security_rules = param.get("security_rules")
 
-        endpoint = VM_SECURITY_GROUP_ENDPOINT.format(
+        endpoint = consts.VM_SECURITY_GROUP_ENDPOINT.format(
             resourceGroupName=resource_group_name,
             groupType="networkSecurityGroups",
             groupName=f"/{group_name}",
@@ -1720,7 +1730,8 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             self.debug_print(f"Load input tags failed, {error_message}")
             return action_result.set_status(
-                phantom.APP_ERROR, MS_AZURE_INVALID_JSON.format(err_msg=error_message, param="tags")
+                phantom.APP_ERROR,
+                consts.MS_AZURE_INVALID_JSON.format(err_msg=error_message, param="tags"),
             )
         if default_security_rules:
             body["properties"].update({"defaultSecurityRules": default_security_rules})
@@ -1772,7 +1783,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         location = param.get("location")
         tags = param.get("tags")
 
-        endpoint = VM_SECURITY_GROUP_ENDPOINT.format(
+        endpoint = consts.VM_SECURITY_GROUP_ENDPOINT.format(
             resourceGroupName=resource_group_name,
             groupType="applicationSecurityGroups",
             groupName=f"/{group_name}",
@@ -1787,7 +1798,8 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             self.debug_print(f"Load input tags failed, {error_message}")
             return action_result.set_status(
-                phantom.APP_ERROR, MS_AZURE_INVALID_JSON.format(err_msg=error_message, param="tags")
+                phantom.APP_ERROR,
+                consts.MS_AZURE_INVALID_JSON.format(err_msg=error_message, param="tags"),
             )
 
         # make rest call
@@ -1825,11 +1837,11 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         resource_group_name = param.get("resource_group_name")
 
         if resource_group_name:
-            endpoint = VM_LIST_VIRTUAL_NETWORKS_ENDPOINT.format(
+            endpoint = consts.VM_LIST_VIRTUAL_NETWORKS_ENDPOINT.format(
                 resourceGroup=f"/resourceGroups/{resource_group_name}"
             )
         else:
-            endpoint = VM_LIST_VIRTUAL_NETWORKS_ENDPOINT.format(resourceGroup="")
+            endpoint = consts.VM_LIST_VIRTUAL_NETWORKS_ENDPOINT.format(resourceGroup="")
 
         # make rest call
         ret_val, response = self._make_rest_call_helper(
@@ -1869,7 +1881,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         virtual_network_name = param.get("virtual_network_name")
 
         # make rest call
-        endpoint = VM_LIST_SUBNETS_ENDPOINT.format(
+        endpoint = consts.VM_LIST_SUBNETS_ENDPOINT.format(
             resourceGroupName=resource_group_name, virtualNetworkName=virtual_network_name
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1909,7 +1921,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_GET_SYSTEM_INFO_ENDPOINT.format(
+        endpoint = consts.VM_GET_SYSTEM_INFO_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1945,7 +1957,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         ip_address = param.get("ip_address")
 
         # make rest call
-        endpoint = VM_CHECK_IP_AVAIL.format(
+        endpoint = consts.VM_CHECK_IP_AVAIL.format(
             resourceGroup=resource_group_name, virtualNetwork=virtual_network_name, ip=ip_address
         )
         ret_val, response = self._make_rest_call_helper(
@@ -1985,7 +1997,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_ACTION_ENDPOINT.format(
+        endpoint = consts.VM_ACTION_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name, action="generalize"
         )
         ret_val, response = self._make_rest_call_helper(
@@ -2032,7 +2044,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         vm_name = param.get("vm_name")
 
         # make rest call
-        endpoint = VM_ACTION_ENDPOINT.format(
+        endpoint = consts.VM_ACTION_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name, action="redeploy"
         )
         ret_val, response = self._make_rest_call_helper(
@@ -2108,7 +2120,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         data = {"commandId": param["command_id"], "script": script, "parameters": script_parameters}
 
         # make rest call
-        endpoint = VM_RUN_COMMAND_ENDPOINT.format(
+        endpoint = consts.VM_RUN_COMMAND_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name
         )
         ret_val, response, results_url = self._make_redirect_call(
@@ -2218,7 +2230,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             "grant_type": "client_credentials",
         }
 
-        req_url = SERVER_TOKEN_URL.format(self._tenant)
+        req_url = consts.SERVER_TOKEN_URL.format(self._tenant)
         headers = {"Content-Type": "application/x-www-form-urlencoded"}
 
         if self._admin_consent:
@@ -2247,15 +2259,15 @@ class MicrosoftAzureComputeConnector(BaseConnector):
             return action_result.get_status()
 
         try:
-            self._access_token = resp_json[MS_AZURE_ACCESS_TOKEN_STRING]
-            if MS_AZURE_REFRESH_TOKEN_STRING in resp_json:
-                self._refresh_token = resp_json[MS_AZURE_REFRESH_TOKEN_STRING]
+            self._access_token = resp_json[consts.MS_AZURE_ACCESS_TOKEN_STRING]
+            if consts.MS_AZURE_REFRESH_TOKEN_STRING in resp_json:
+                self._refresh_token = resp_json[consts.MS_AZURE_REFRESH_TOKEN_STRING]
         except Exception as e:
             err = self._get_error_message_from_exception(e)
             return action_result.set_status(
                 phantom.APP_ERROR, f"Error occurred while generating access token {err}"
             )
-        self._state[MS_AZURE_TOKEN_STRING] = resp_json
+        self._state[consts.MS_AZURE_TOKEN_STRING] = resp_json
 
         return phantom.APP_SUCCESS
 
@@ -2385,14 +2397,14 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         # get the asset config
         config = self.get_config()
 
-        self._tenant = config[MS_AZURE_CONFIG_TENANT]
-        self._subscription = config[MS_AZURE_CONFIG_SUBSCRIPTION]
-        self._client_id = config[MS_AZURE_CONFIG_CLIENT_ID]
-        self._client_secret = config[MS_AZURE_CONFIG_CLIENT_SECRET]
-        self._admin_access = config.get(MS_AZURE_CONFIG_ADMIN_ACCESS)
-        self._admin_consent = config.get(MS_AZURE_CONFIG_ADMIN_CONSENT)
-        self._access_token = self._state.get(MS_AZURE_TOKEN_STRING, {}).get(
-            MS_AZURE_ACCESS_TOKEN_STRING, ""
+        self._tenant = config[consts.MS_AZURE_CONFIG_TENANT]
+        self._subscription = config[consts.MS_AZURE_CONFIG_SUBSCRIPTION]
+        self._client_id = config[consts.MS_AZURE_CONFIG_CLIENT_ID]
+        self._client_secret = config[consts.MS_AZURE_CONFIG_CLIENT_SECRET]
+        self._admin_access = config.get(consts.MS_AZURE_CONFIG_ADMIN_ACCESS)
+        self._admin_consent = config.get(consts.MS_AZURE_CONFIG_ADMIN_CONSENT)
+        self._access_token = self._state.get(consts.MS_AZURE_TOKEN_STRING, {}).get(
+            consts.MS_AZURE_ACCESS_TOKEN_STRING, ""
         )
 
         self.set_validator("ipv6", self._is_ip)
@@ -2448,14 +2460,18 @@ if __name__ == "__main__":
         try:
             login_url = BaseConnector._get_phantom_base_url() + "login"
             print("Accessing the Login page")
-            r = requests.get(login_url, verify=verify, timeout=MS_AZURE_TIMEOUT)
+            r = requests.get(login_url, verify=verify, timeout=consts.MS_AZURE_TIMEOUT)
             csrftoken = r.cookies["csrftoken"]
             data = {"username": username, "password": password, "csrfmiddlewaretoken": csrftoken}
             headers = {"Cookie": f"csrftoken={csrftoken}", "Referer": login_url}
 
             print("Logging into Platform to get the session id")
             r2 = requests.post(
-                login_url, verify=verify, data=data, headers=headers, timeout=MS_AZURE_TIMEOUT
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=consts.MS_AZURE_TIMEOUT,
             )
             session_id = r2.cookies["sessionid"]
 
