@@ -4,7 +4,7 @@ Publisher: Splunk <br>
 Connector Version: 2.3.4 <br>
 Product Vendor: Microsoft <br>
 Product Name: Azure Compute <br>
-Minimum Product Version: 6.0.2
+Minimum Product Version: 7.0.0
 
 This app implements virtualization actions for Microsoft Azure Virtual Machines
 

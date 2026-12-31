@@ -14,12 +14,12 @@
     "utctime_updated": "2026-08-04T00:11:09.783866Z",
     "package_name": "phantom_microsoftazurecompute",
     "main_module": "microsoftazurecompute_connector.py",
-    "python_version": "3.9, 3.13",
+    "python_version": "3.13",
     "fips_compliant": true,
     "latest_tested_versions": [
         "Cloud tested 2023-07-28"
     ],
-    "min_phantom_version": "6.0.2",
+    "min_phantom_version": "7.0.0",
     "app_wizard_version": "1.0.0",
     "contributors": [
         {
@@ -4250,9 +4250,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": []
-    },
     "pip313_dependencies": {
         "wheel": []
     }
