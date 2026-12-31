@@ -1186,7 +1186,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
 
         self.save_progress("Getting list of all VMs to verify token")
 
-        ret_val, response = self._make_rest_call_helper(
+        ret_val, _response = self._make_rest_call_helper(
             consts.VM_LIST_VMS_ALL_ENDPOINT, action_result
         )
 
@@ -1924,7 +1924,7 @@ class MicrosoftAzureComputeConnector(BaseConnector):
         endpoint = consts.VM_GET_SYSTEM_INFO_ENDPOINT.format(
             resourceGroupName=resource_group_name, vmName=vm_name
         )
-        ret_val, response = self._make_rest_call_helper(
+        ret_val, _response = self._make_rest_call_helper(
             endpoint, action_result, params=None, headers=None, method="delete"
         )
 
