@@ -36,11 +36,10 @@ class OAuthStartValidationTests(unittest.TestCase):
 
     def test_user_and_admin_start_links_carry_nonce(self):
         source = CONNECTOR.read_text()
-        self.assertEqual(
-            source.count('urlencode({"asset_id": self.get_asset_id(), "state_nonce": flow_nonce})'),
-            2,
-        )
-        self.assertEqual(source.count("start_oauth?{start_query}"), 2)
+        assert (
+            source.count('urlencode({"asset_id": self.get_asset_id(), "state_nonce": flow_nonce})')
+        ) == 2
+        assert (source.count("start_oauth?{start_query}")) == 2
 
 
 if __name__ == "__main__":
