@@ -98,7 +98,7 @@ def _load_app_state(asset_id, app_connector=None):
     app_dir = os.path.dirname(os.path.abspath(__file__))
     state_file = f"{app_dir}/{asset_id}_state.json"
     real_state_file_path = os.path.abspath(state_file)
-    if not os.path.dirname(real_state_file_path) == app_dir:
+    if os.path.dirname(real_state_file_path) != app_dir:
         if app_connector:
             app_connector.debug_print("In _load_app_state: Invalid asset_id")
         return {}
@@ -134,7 +134,7 @@ def _save_app_state(state, asset_id, app_connector):
     state_file = f"{app_dir}/{asset_id}_state.json"
 
     real_state_file_path = os.path.abspath(state_file)
-    if not os.path.dirname(real_state_file_path) == app_dir:
+    if os.path.dirname(real_state_file_path) != app_dir:
         if app_connector:
             app_connector.debug_print("In _save_app_state: Invalid asset_id")
         return {}
@@ -273,7 +273,7 @@ def _handle_rest_request(request, path_parts):
             app_dir = os.path.dirname(os.path.abspath(__file__))
             auth_status_file_path = f"{app_dir}/{asset_id}_{consts.TC_FILE}"
             real_auth_status_file_path = os.path.abspath(auth_status_file_path)
-            if not os.path.dirname(real_auth_status_file_path) == app_dir:
+            if os.path.dirname(real_auth_status_file_path) != app_dir:
                 return HttpResponse(
                     "Error: Invalid asset_id",
                     content_type="text/plain",
