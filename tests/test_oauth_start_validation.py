@@ -30,8 +30,8 @@ def _function_source(name):
 class OAuthStartValidationTests(unittest.TestCase):
     def test_redirect_requires_pending_nonce_before_url_lookup(self):
         source = _function_source("_handle_login_redirect")
-        self.assertIn('request.GET.get("state_nonce", "")', source)
-        self.assertIn("hmac.compare_digest", source)
+        assert ('request.GET.get("state_nonce", "")') in (source)
+        assert ("hmac.compare_digest") in (source)
         self.assertLess(source.index("hmac.compare_digest"), source.index("state.get(key)"))
 
     def test_user_and_admin_start_links_carry_nonce(self):
