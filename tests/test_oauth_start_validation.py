@@ -32,7 +32,7 @@ class OAuthStartValidationTests(unittest.TestCase):
         source = _function_source("_handle_login_redirect")
         assert ('request.GET.get("state_nonce", "")') in (source)
         assert ("hmac.compare_digest") in (source)
-        self.assertLess(source.index("hmac.compare_digest"), source.index("state.get(key)"))
+        assert source.index("hmac.compare_digest") < source.index("state.get(key)")
 
     def test_user_and_admin_start_links_carry_nonce(self):
         source = CONNECTOR.read_text()
